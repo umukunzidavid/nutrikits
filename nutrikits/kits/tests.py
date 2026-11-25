@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
 
-from .models import DeliveryZone, Ingredient, Order, PantryItem, Profile, Recipe
+from .models import Advertisement, Article, Food, Ingredient, PantryItem, Profile, Recipe
 from .services import build_gap, pantry_map
 
 User = get_user_model()
@@ -96,28 +96,6 @@ class NutriKitsTests(TestCase):
         bad = self.post_json("/api/pantry/", {"ingredient_id": rice.id, "quantity": -5})
         self.assertEqual(bad.status_code, 400)
 
-    # ---- orders
-    def test_order_only_charges_missing_ingredients(self):
-        self.client.force_login(self.demo)
-        recipe = Recipe.objects.get(title="Isombe with Sweet Potato")
-        zone = DeliveryZone.objects.first()
-        gap = build_gap(recipe, pantry_map(self.demo))
-        res = self.post_json("/api/orders/", {"recipe_id": recipe.id, "zone_id": zone.id, "payment_method": "momo"})
-        self.assertEqual(res.status_code, 201)
-        order = Order.objects.get()
-        self.assertEqual(order.subtotal_rwf, gap["missing_cost_rwf"])
-        self.assertEqual(order.total_rwf, gap["missing_cost_rwf"] + zone.fee_rwf)
-        self.assertNotIn("Sweet potato", [i.ingredient_name for i in order.items.all()])
-
-    def test_order_rejected_when_nothing_missing(self):
-        self.client.force_login(self.demo)
-        for ing in Ingredient.objects.all():
-            PantryItem.objects.update_or_create(user=self.demo, ingredient=ing, defaults={"quantity": 100000})
-        recipe = Recipe.objects.first()
-        res = self.post_json("/api/orders/", {"recipe_id": recipe.id, "zone_id": DeliveryZone.objects.first().id})
-        self.assertEqual(res.status_code, 400)
-
-    # ---- admin dashboard
     def test_non_staff_blocked_from_admin_api(self):
         self.client.force_login(self.demo)
         self.assertEqual(self.client.get("/api/admin/recipes/").status_code, 403)
@@ -376,3 +354,347 @@ class LandingTests(TestCase):
         self.client.force_login(User.objects.get(username="admin"))
         self.assertContains(self.client.get("/app/"), 'id="closest"')
         self.assertContains(self.client.get("/dashboard/"), "phero")
+
+
+
+# ======================================================================= filters, ads, no delivery
+from datetime import timedelta
+
+from django.utils import timezone
+
+
+class FilterTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed", verbosity=0)
+
+    def setUp(self):
+        self.demo = User.objects.get(username="demo")
+        self.client.force_login(self.demo)
+
+    def recipes(self, **params):
+        res = self.client.get("/api/recipes/", params)
+        self.assertEqual(res.status_code, 200)
+        return res.json()["recipes"]
+
+    def test_budget_filter_and_sorting(self):
+        everything = self.recipes()
+        cap = sorted(r["missing_cost_rwf"] for r in everything)[len(everything) // 2]
+        cheap = self.recipes(max_cost=cap)
+        self.assertTrue(0 < len(cheap) < len(everything))
+        self.assertTrue(all(r["missing_cost_rwf"] <= cap for r in cheap))
+        costs = [r["missing_cost_rwf"] for r in self.recipes(sort="cost")]
+        self.assertEqual(costs, sorted(costs))
+        savings = [r["savings_rwf"] for r in self.recipes(sort="savings")]
+        self.assertEqual(savings, sorted(savings, reverse=True))
+        totals = [r["full_cost_rwf"] for r in self.recipes(sort="total")]
+        self.assertEqual(totals, sorted(totals))
+
+    def test_prep_and_calorie_filters(self):
+        self.assertTrue(all(r["prep_minutes"] <= 20 for r in self.recipes(max_prep=20)))
+        self.assertTrue(all(r["calories_per_serving"] <= 350 for r in self.recipes(max_kcal=350)))
+        self.assertEqual(self.recipes(max_prep=0), [])
+
+    def test_pantry_filters_use_what_the_user_owns(self):
+        PantryItem.objects.filter(user=self.demo).delete()
+        self.assertEqual(self.recipes(pantry=1), [])  # empty pantry: nothing uses it
+        sweet = Ingredient.objects.get(name="Sweet potato")
+        PantryItem.objects.create(user=self.demo, ingredient=sweet, quantity=500)
+        hits = self.recipes(pantry=1)
+        self.assertTrue(hits and all(r["pantry_hits"] > 0 for r in hits))
+        self.assertTrue(all(r["pantry_hits"] > 0 for r in hits))
+        for r in self.recipes(max_missing=2):
+            self.assertLessEqual(r["missing_count"], 2)
+        for r in self.recipes(min_match=50):
+            self.assertGreaterEqual(r["match_percent"], 50)
+
+    def test_ready_to_cook_when_nothing_missing(self):
+        for ing in Ingredient.objects.all():
+            PantryItem.objects.update_or_create(user=self.demo, ingredient=ing, defaults={"quantity": 100000})
+        ready = self.recipes(max_missing=0)
+        self.assertEqual(len(ready), len(self.recipes()))
+
+    def test_search_matches_ingredients_and_kinyarwanda_names(self):
+        ing = Ingredient.objects.filter(recipe_items__isnull=False).exclude(kinyarwanda_name="").first()
+        by_english = self.recipes(q=ing.name)
+        by_kiny = self.recipes(q=ing.kinyarwanda_name)
+        self.assertTrue(by_english and by_kiny)
+        for r in by_english:
+            self.assertIn(ing.name, Recipe.objects.get(pk=r["id"]).items.values_list("ingredient__name", flat=True))
+        self.assertEqual(self.recipes(q="zzzznotafood"), [])
+
+    def test_must_include_ingredients_and_type(self):
+        recipe = Recipe.objects.filter(items__isnull=False).first()
+        ids = list(recipe.items.values_list("ingredient_id", flat=True))[:2]
+        found = self.recipes(uses=",".join(map(str, ids)))
+        self.assertIn(recipe.id, [r["id"] for r in found])
+        for r in found:
+            have = set(Recipe.objects.get(pk=r["id"]).items.values_list("ingredient_id", flat=True))
+            self.assertTrue(set(ids) <= have)
+        cat = recipe.items.first().ingredient.category
+        self.assertIn(recipe.id, [r["id"] for r in self.recipes(cat=cat)])
+
+    def test_junk_parameters_are_ignored(self):
+        self.assertEqual(len(self.recipes(max_cost="abc", max_prep="", uses="x,,1;2", sort="nope")), len(self.recipes()))
+
+    def test_video_filter(self):
+        self.assertEqual(self.recipes(video=1), [])
+        r = Recipe.objects.first()
+        r.video_url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        r.save()
+        self.assertEqual([x["id"] for x in self.recipes(video=1)], [r.id])
+
+
+class NoCommerceTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed", verbosity=0)
+
+    def test_nothing_is_sold_or_delivered(self):
+        self.client.force_login(User.objects.get(username="demo"))
+        self.assertEqual(self.client.get("/api/orders/").status_code, 404)
+        meta = self.client.get("/api/meta/").json()
+        self.assertNotIn("zones", meta)
+        self.assertNotIn("payments", meta)
+        for url in ("/", "/app/"):
+            html = self.client.get(url).content.decode().lower()
+            for word in ("deliver", "momo", "airtel", "order missing"):
+                self.assertNotIn(word, html, f"{word} still on {url}")
+        self.client.force_login(User.objects.get(username="admin"))
+        self.assertEqual(self.client.get("/api/admin/orders/").status_code, 404)
+        stats = self.client.get("/api/admin/stats/").json()
+        self.assertNotIn("revenue_rwf", stats)
+        self.assertIn("ad_clicks", stats)
+
+    def test_recipe_lines_link_to_food_pages(self):
+        self.client.force_login(User.objects.get(username="demo"))
+        recipe = Recipe.objects.get(title="Isombe with Sweet Potato")
+        lines = self.client.get(f"/api/recipes/{recipe.id}/").json()["lines"]
+        by_name = {l["name"]: l for l in lines}
+        self.assertTrue(by_name["Sweet potato"]["food_id"])
+
+
+class LearnTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed", verbosity=0)
+
+    def setUp(self):
+        self.client.force_login(User.objects.get(username="demo"))
+
+    def test_learn_requires_login(self):
+        self.client.logout()
+        for url in ("/api/foods/", "/api/foods/1/", "/api/articles/", "/api/articles/1/"):
+            self.assertEqual(self.client.get(url).status_code, 401)
+
+    def test_foods_have_benefits_and_cautions(self):
+        foods = self.client.get("/api/foods/").json()["foods"]
+        self.assertGreaterEqual(len(foods), 25)
+        kinds = {f["kind"] for f in foods}
+        self.assertTrue({"fruit", "vegetable", "legume", "protein"} <= kinds)
+        for f in foods:
+            full = self.client.get(f"/api/foods/{f['id']}/").json()["food"]
+            self.assertTrue(full["benefits"], f["name"])
+            self.assertTrue(full["cautions"], f"{f['name']} needs at least one caution")
+
+    def test_food_search_filter_and_unpublished_hidden(self):
+        self.assertTrue(all(f["kind"] == "fruit" for f in self.client.get("/api/foods/?kind=fruit").json()["foods"]))
+        names = [f["name"] for f in self.client.get("/api/foods/?q=dodo").json()["foods"]]
+        self.assertEqual(names, ["Amaranth leaves"])
+        self.assertEqual(self.client.get("/api/foods/?q=zzzz").json()["foods"], [])
+        food = Food.objects.get(name="Avocado")
+        food.is_published = False
+        food.save()
+        self.assertNotIn("Avocado", [f["name"] for f in self.client.get("/api/foods/").json()["foods"]])
+        self.assertEqual(self.client.get(f"/api/foods/{food.id}/").status_code, 404)
+
+    def test_key_safety_warnings_are_present(self):
+        text = lambda name: Food.objects.get(name=name).cautions.lower()
+        self.assertIn("allerg", text("Groundnuts"))
+        self.assertIn("cyanide", text("Cassava leaves"))
+        self.assertIn("thoroughly", text("Red kidney beans"))
+        self.assertIn("honey", " ".join(a.body.lower() for a in Article.objects.filter(title__startswith="Feeding")))
+        self.assertIn("12 months", text("Honey"))
+
+    def test_food_lists_meals_that_use_it(self):
+        food = Food.objects.get(name="Sweet potato")
+        full = self.client.get(f"/api/foods/{food.id}/").json()["food"]
+        self.assertTrue(full["recipes"])
+        self.assertEqual(full["in_recipes"], len(full["recipes"]) if full["in_recipes"] <= 6 else 6)
+
+    def test_review_status_is_exposed_and_seed_does_not_overwrite_edits(self):
+        food = Food.objects.get(name="Mango")
+        food.reviewed_by = "A. Dietitian, RD"
+        food.summary = "Edited by partner"
+        food.save()
+        call_command("seed", verbosity=0)
+        food.refresh_from_db()
+        self.assertEqual(food.summary, "Edited by partner")
+        data = self.client.get(f"/api/foods/{food.id}/").json()["food"]
+        self.assertEqual(data["reviewed_by"], "A. Dietitian, RD")
+
+    def test_guides(self):
+        arts = self.client.get("/api/articles/").json()["articles"]
+        self.assertGreaterEqual(len(arts), 6)
+        full = self.client.get(f"/api/articles/{arts[0]['id']}/").json()["article"]
+        self.assertTrue(full["body"])
+
+    def test_portal_and_landing_show_learn(self):
+        self.assertIn('data-tab="learn"', self.client.get("/app/").content.decode())
+        html = self.client.get("/").content.decode()
+        self.assertIn("food library", html.lower())
+        self.assertIn("⚠️", html)
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA)
+class AdTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed", verbosity=0)
+
+    def setUp(self):
+        self.admin = User.objects.get(username="admin")
+        self.demo = User.objects.get(username="demo")
+
+    def make_ad(self, **kw):
+        data = dict(sponsor="Musanze Farm", headline="Fresh greens", link_url="https://example.com/farm", placement="both")
+        data.update(kw)
+        return Advertisement.objects.create(**data)
+
+    def test_empty_slot_invites_advertisers(self):
+        html = self.client.get("/").content.decode()
+        self.assertIn("Advertise here", html)
+        self.assertIn("mailto:", html)
+        self.client.force_login(self.demo)
+        res = self.client.get("/api/ads/?placement=portal").json()
+        self.assertEqual(res["ads"], [])
+        self.assertTrue(res["contact"]["email"])
+
+    def test_live_ad_replaces_placeholder_and_is_labelled(self):
+        self.make_ad()
+        html = self.client.get("/").content.decode()
+        self.assertIn("Sponsored", html)
+        self.assertIn("Fresh greens", html)
+        self.assertNotIn("Advertise here", html)
+        self.assertIn("rel=\"sponsored", html)
+        self.client.force_login(self.demo)
+        ads = self.client.get("/api/ads/?placement=portal").json()["ads"]
+        self.assertEqual([a["headline"] for a in ads], ["Fresh greens"])
+        self.assertNotIn("link_url", ads[0])  # visitors only get the tracked redirect
+
+    def test_schedule_pause_and_placement(self):
+        today = timezone.localdate()
+        self.make_ad(headline="Ended", ends_on=today - timedelta(days=1))
+        self.make_ad(headline="Future", starts_on=today + timedelta(days=2))
+        self.make_ad(headline="Paused", is_active=False)
+        self.make_ad(headline="Landing only", placement="landing")
+        self.client.force_login(self.demo)
+        self.assertEqual(self.client.get("/api/ads/?placement=portal").json()["ads"], [])
+        self.make_ad(headline="Today", starts_on=today, ends_on=today)
+        self.assertEqual([a["headline"] for a in self.client.get("/api/ads/?placement=portal").json()["ads"]], ["Today"])
+
+    def test_click_is_counted_and_redirects(self):
+        ad = self.make_ad()
+        res = self.client.get(f"/ad/{ad.id}/go/")
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(res["Location"], "https://example.com/farm")
+        ad.refresh_from_db()
+        self.assertEqual(ad.clicks, 1)
+        ad.is_active = False
+        ad.save()
+        self.assertEqual(self.client.get(f"/ad/{ad.id}/go/").status_code, 404)
+        self.assertEqual(self.client.get("/ad/9999/go/").status_code, 404)
+
+    def test_only_staff_manage_ads_and_inputs_are_validated(self):
+        self.client.force_login(self.demo)
+        self.assertEqual(self.client.get("/api/admin/ads/").status_code, 403)
+        self.assertEqual(self.client.post("/api/admin/ads/", {"sponsor": "x"}).status_code, 403)
+        self.client.force_login(self.admin)
+        good = {"sponsor": "Kigali Fish", "headline": "Fresh tilapia", "link_url": "https://example.com"}
+        self.assertEqual(self.client.post("/api/admin/ads/", {**good, "link_url": "javascript:alert(1)"}).status_code, 400)
+        self.assertEqual(self.client.post("/api/admin/ads/", {**good, "headline": ""}).status_code, 400)
+        self.assertEqual(self.client.post("/api/admin/ads/", {**good, "starts_on": "2026-12-31", "ends_on": "2026-01-01"}).status_code, 400)
+        self.assertEqual(self.client.post("/api/admin/ads/", {**good, "starts_on": "not-a-date"}).status_code, 400)
+        fake = SimpleUploadedFile("a.png", b"not an image", content_type="image/png")
+        self.assertEqual(self.client.post("/api/admin/ads/", {**good, "image": fake}).status_code, 400)
+        res = self.client.post("/api/admin/ads/", {**good, "image": make_png()})
+        self.assertEqual(res.status_code, 201)
+        ad = Advertisement.objects.get()
+        self.assertTrue(ad.image)
+
+    def test_edit_pause_and_delete_remove_files(self):
+        self.client.force_login(self.admin)
+        base = {"sponsor": "A", "headline": "B", "link_url": "https://example.com"}
+        ad_id = self.client.post("/api/admin/ads/", {**base, "image": make_png()}).json()["ad"]["id"]
+        ad = Advertisement.objects.get(pk=ad_id)
+        path = ad.image.path
+        self.client.post("/api/admin/ads/", {**base, "id": ad_id, "is_active": "0", "headline": "B2"})
+        ad.refresh_from_db()
+        self.assertFalse(ad.is_active)
+        self.assertEqual(ad.headline, "B2")
+        self.assertTrue(ad.image)  # editing without a new picture keeps the old one
+        self.assertEqual(self.client.delete(f"/api/admin/ads/{ad_id}/").status_code, 200)
+        import os
+        self.assertFalse(os.path.exists(path))
+
+    def test_dashboard_has_ads_tab(self):
+        self.client.force_login(self.admin)
+        self.assertIn('data-tab="ads"', self.client.get("/dashboard/").content.decode())
+
+
+class AdvertiserReportTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed", verbosity=0)
+
+    def test_impressions_and_click_rate(self):
+        ad = Advertisement.objects.create(sponsor="S", headline="H", link_url="https://example.com", placement="both")
+        self.client.get("/")
+        self.client.force_login(User.objects.get(username="demo"))
+        self.client.get("/api/ads/?placement=learn")
+        self.client.get("/api/ads/?placement=portal")
+        self.client.get(f"/ad/{ad.id}/go/")
+        ad.refresh_from_db()
+        self.assertEqual((ad.impressions, ad.clicks, ad.ctr), (3, 1, 33.3))
+
+    def test_learn_placement_is_separate(self):
+        Advertisement.objects.create(sponsor="S", headline="Only learn", link_url="https://example.com", placement="learn")
+        self.client.force_login(User.objects.get(username="demo"))
+        self.assertEqual(len(self.client.get("/api/ads/?placement=learn").json()["ads"]), 1)
+        self.assertEqual(self.client.get("/api/ads/?placement=portal").json()["ads"], [])
+        self.assertNotIn("Only learn", self.client.get("/").content.decode())
+
+    def test_advertise_page_is_public_and_states_rules(self):
+        html = self.client.get("/advertise/").content.decode()
+        self.assertIn("No health or medical claims", html)
+        self.assertIn("mailto:", html)
+        self.assertEqual(self.client.get("/").status_code, 200)
+
+    def test_admin_ad_list_reports_views(self):
+        Advertisement.objects.create(sponsor="S", headline="H", link_url="https://example.com")
+        self.client.force_login(User.objects.get(username="admin"))
+        ad = self.client.get("/api/admin/ads/").json()["ads"][0]
+        self.assertIn("impressions", ad)
+        self.assertIn("ctr", ad)
+
+
+@override_settings(ADS_CONTACT_EMAIL="hello@example.org", ADS_CONTACT_PHONE="+250 788 123 456")
+class ContactLinkTests(TestCase):
+    def test_address_is_visible_with_copy_and_whatsapp(self):
+        html = self.client.get("/advertise/").content.decode()
+        self.assertIn("hello@example.org</span>", html)
+        self.assertIn('data-copy="hello@example.org"', html)
+        self.assertIn("https://wa.me/250788123456", html)
+        self.assertIn("tel:+250 788 123 456", html)
+        self.assertIn("hello@example.org</span>", self.client.get("/").content.decode())
+
+    @override_settings(ADS_CONTACT_PHONE="")
+    def test_phone_links_hidden_when_not_set(self):
+        html = self.client.get("/advertise/").content.decode()
+        self.assertNotIn("wa.me", html)
+        self.assertIn("data-copy", html)
+
+    def test_api_gives_digits_only_whatsapp_number(self):
+        call_command("seed", verbosity=0)
+        self.client.force_login(User.objects.get(username="demo"))
+        self.assertEqual(self.client.get("/api/ads/?placement=learn").json()["contact"]["whatsapp"], "250788123456")

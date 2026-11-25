@@ -1,0 +1,9 @@
+<span class="contact-links">
+  {% if ads_contact.email %}
+  <a class="contact-btn primary" href="mailto:{{ ads_contact.email }}?subject=Advertising%20on%20NutriKits">✉️ Email us</a>
+  <span class="contact-addr">{{ ads_contact.email }}</span>
+  <button type="button" class="contact-btn" data-copy="{{ ads_contact.email }}">Copy email</button>
+  {% endif %}
+  {% if ads_contact.whatsapp %}<a class="contact-btn" href="https://wa.me/{{ ads_contact.whatsapp }}?text=Hello%2C%20I%20would%20like%20to%20advertise%20on%20NutriKits." target="_blank" rel="noopener">💬 WhatsApp</a>{% endif %}
+  {% if ads_contact.phone %}<a class="contact-btn" href="tel:{{ ads_contact.phone }}">📞 {{ ads_contact.phone }}</a>{% endif %}
+</span>

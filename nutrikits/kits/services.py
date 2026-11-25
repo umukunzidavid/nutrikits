@@ -23,6 +23,7 @@ def build_gap(recipe, pantry, servings=None):
     scale = Decimal(servings) / Decimal(recipe.base_servings)
     lines = []
     covered = 0
+    hits = 0
     total_cost = 0
     missing_cost = 0
     for item in recipe.items.all():
@@ -36,6 +37,8 @@ def build_gap(recipe, pantry, servings=None):
         line_cost = int(ceil(missing * ing.price_per_unit_rwf))
         full_cost = int(ceil(needed * ing.price_per_unit_rwf))
         in_pantry = missing == 0
+        if have > 0:
+            hits += 1
         if in_pantry:
             covered += 1
         total_cost += full_cost
@@ -43,6 +46,7 @@ def build_gap(recipe, pantry, servings=None):
         lines.append(
             {
                 "ingredient_id": ing.id,
+                "food_id": getattr(getattr(ing, "food", None), "id", None),
                 "name": ing.name,
                 "kinyarwanda_name": ing.kinyarwanda_name,
                 "unit": ing.unit,
@@ -59,6 +63,7 @@ def build_gap(recipe, pantry, servings=None):
         "lines": lines,
         "match_percent": round(100 * covered / count),
         "missing_count": count - covered,
+        "pantry_hits": hits,
         "full_cost_rwf": total_cost,
         "missing_cost_rwf": missing_cost,
         "savings_rwf": total_cost - missing_cost,
@@ -130,7 +135,7 @@ def recipe_to_dict(recipe, pantry, user=None, servings=None):
 def visible_recipes(user, focus_slugs=None, meal_type=None, use_profile=False):
     qs = (
         Recipe.objects.filter(is_published=True)
-        .prefetch_related("health_focuses", "items__ingredient", "images")
+        .prefetch_related("health_focuses", "items__ingredient__food", "images")
         .distinct()
     )
     if focus_slugs:

@@ -9,11 +9,11 @@
     <button data-tab="publish" class="active"><span class="ti">✍️</span><span class="tl">Publish</span></button>
     <button data-tab="recipes"><span class="ti">📚</span><span class="tl">Recipes</span></button>
     <button data-tab="ingredients"><span class="ti">🥬</span><span class="tl">Ingredients</span></button>
-    <button data-tab="orders"><span class="ti">📦</span><span class="tl">Orders</span></button>
+    <button data-tab="ads"><span class="ti">📣</span><span class="tl">Ads</span></button>
   </nav>
   <div class="user">
     <a class="btn small" href="{% url 'portal' %}">User portal</a>
-    <a class="btn small ghost hide-m" href="/admin/">Django admin</a>
+    <a class="btn small ghost hide-m" href="/admin/kits/food/">Foods &amp; guides</a>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn small ghost">Sign out</button></form>
   </div>
 </header>
@@ -24,7 +24,7 @@
     <div class="phero-text">
       <p class="eyebrow-l">Admin dashboard</p>
       <h1>Publish meals, <span class="hl">keep it fresh</span></h1>
-      <p>Changes go live for customers within seconds. Add photos, a demo video and health tags to every kit.</p>
+      <p>Changes go live for users within seconds. Add photos, a demo video and health tags to every meal. Foods and guides are edited in the Django admin.</p>
     </div>
   </div>
   <div id="stats" class="stats" aria-label="Summary"></div>
@@ -82,13 +82,13 @@
     <div class="page-head"><span class="ico t-yellow">🥬</span><div><h2>Ingredient catalogue</h2><p>One row per ingredient, reused by every recipe and pantry.</p></div></div>
     <div class="panel-card t-yellow">
       <h3>Add or update an ingredient</h3>
-      <p>Saving an existing name updates its price and details.</p>
+      <p>Saving an existing name updates it. Prices are only estimates used for budget filters.</p>
       <form id="ing-form" class="inline-form" style="margin:0">
         <input id="i-name" placeholder="Name" required>
         <input id="i-kiny" placeholder="Kinyarwanda name">
         <select id="i-cat"></select>
         <select id="i-unit"></select>
-        <input id="i-price" type="number" min="0" step="any" placeholder="RWF per unit" required>
+        <input id="i-price" type="number" min="0" step="any" placeholder="Estimated RWF per unit" required>
         <label class="check"><input type="checkbox" id="i-local" checked> Local</label>
         <button class="btn primary">Save ingredient</button>
       </form>
@@ -96,9 +96,31 @@
     <div id="ing-table" class="list" style="margin-top:1rem"></div>
   </section>
 
-  <section id="tab-orders" class="tab" hidden>
-    <div class="page-head"><span class="ico t-blue">📦</span><div><h2>Customer orders</h2><p>Update an order's status as it moves from packing to delivery.</p></div></div>
-    <div id="order-table" class="list"></div>
+  <section id="tab-ads" class="tab" hidden>
+    <div class="page-head"><span class="ico t-peach">📣</span><div><h2>Sponsors &amp; ads</h2><p>Ads appear as labelled cards inside the meal list, the Learn pages and once on the landing page. No popups. Businesses can read the rules at <a href="{% url 'advertise' %}" target="_blank">/advertise/</a>. With no live ad, visitors see "Advertise here" with your contact: <b id="ad-contact"></b>.</p></div></div>
+    <form id="ad-form" class="card stack">
+      <h3 id="ad-title" style="margin:0">Add a sponsor</h3>
+      <input type="hidden" id="a-id" name="id">
+      <div class="row">
+        <label class="grow">Sponsor (business name) <input id="a-sponsor" name="sponsor" required maxlength="60"></label>
+        <label class="grow">Headline <input id="a-headline" name="headline" required maxlength="80" placeholder="e.g. Fresh vegetables from Musanze"></label>
+      </div>
+      <label>Short text <span class="tiny muted">(optional, 160 characters)</span><input id="a-text" name="text" maxlength="160"></label>
+      <div class="row">
+        <label class="grow">Link <input id="a-link" name="link_url" type="url" required placeholder="https://…"></label>
+        <label>Button text <input id="a-cta" name="cta_label" maxlength="24" value="Learn more"></label>
+        <label>Where <select id="a-place" name="placement"><option value="both">Everywhere</option><option value="landing">Landing page only</option><option value="portal">Meals list only</option><option value="learn">Learn pages only</option></select></label>
+      </div>
+      <div class="row">
+        <label>Starts <span class="tiny muted">(optional)</span><input id="a-start" name="starts_on" type="date"></label>
+        <label>Ends <span class="tiny muted">(optional)</span><input id="a-end" name="ends_on" type="date"></label>
+        <label class="grow">Picture <span class="tiny muted">(JPG, PNG or WebP, max 5 MB)</span><input id="a-image" name="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="a-active" checked> Active</label>
+      <p class="tiny muted" style="margin:0">Only accept ads that make no health or medical claims. Every ad is labelled "Sponsored" and "not medical advice" for visitors.</p>
+      <div class="row"><button class="btn primary">Save ad</button><button type="button" id="ad-reset" class="btn ghost">Clear form</button></div>
+    </form>
+    <div id="ad-list" class="list" style="margin-top:1rem"></div>
   </section>
 </main>
 {% endblock %}

@@ -3,8 +3,13 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
+from kits.knowledge import FOODS, GUIDES
+from kits.knowledge import FOODS, GUIDES
 from kits.models import (
-    DeliveryZone,
+    Article,
+    Food,
+    Article,
+    Food,
     HealthFocus,
     Ingredient,
     PantryItem,
@@ -60,17 +65,6 @@ INGREDIENTS = [
     ("Ginger", "Tangawizi", "pantry", "g", "5.0", True),
     ("Rwandan tea leaves", "Icyayi", "pantry", "g", "6.0", True),
     ("Honey", "Ubuki", "pantry", "ml", "6.5", True),
-]
-
-ZONES = [
-    ("Nyarugenge (City centre)", 1000, 45),
-    ("Kiyovu / Kimihurura", 1500, 50),
-    ("Kacyiru / Gisozi", 1500, 55),
-    ("Remera / Kisimenti", 2000, 60),
-    ("Kicukiro / Gikondo", 2000, 65),
-    ("Kanombe / Airport", 2500, 75),
-    ("Nyamirambo", 1500, 55),
-    ("Kimironko / Bumbogo", 2500, 70),
 ]
 
 # title, emoji, meal, prep, servings, kcal, note, focuses, [ (ingredient, qty) ], description, steps
@@ -175,7 +169,7 @@ RECIPES = [
 
 
 class Command(BaseCommand):
-    help = "Seed NutriKits Rwanda with Rwandan ingredients, health focuses, delivery zones and sample recipes."
+    help = "Seed NutriKits Rwanda with Rwandan ingredients, health focuses and sample recipes."
 
     def handle(self, *args, **opts):
         for name, slug, icon, desc in FOCUSES:
@@ -186,9 +180,6 @@ class Command(BaseCommand):
                 name=name,
                 defaults={"kinyarwanda_name": kiny, "category": cat, "unit": unit, "price_per_unit_rwf": Decimal(price), "is_local": local},
             )
-
-        for name, fee, eta in ZONES:
-            DeliveryZone.objects.update_or_create(name=name, defaults={"fee_rwf": fee, "eta_minutes": eta})
 
         for title, emoji, meal, prep, serv, kcal, note, focuses, items, desc, steps in RECIPES:
             recipe, _ = Recipe.objects.update_or_create(
@@ -205,6 +196,19 @@ class Command(BaseCommand):
                 [RecipeIngredient(recipe=recipe, ingredient=Ingredient.objects.get(name=n), quantity=Decimal(str(q))) for n, q in items]
             )
 
+        # Learn content: created once, never overwritten, so edits and "Reviewed by" from your nutrition partners survive a re-seed.
+        for name, kiny, kind, emoji, ing, summary, nutrients, benefits, cautions, tips in FOODS:
+            Food.objects.get_or_create(
+                name=name,
+                defaults=dict(
+                    kinyarwanda_name=kiny, kind=kind, emoji=emoji, summary=summary, nutrients=nutrients,
+                    benefits="\n".join(benefits), cautions="\n".join(cautions), tips="\n".join(tips),
+                    ingredient=Ingredient.objects.filter(name=ing).first() if ing else None,
+                ),
+            )
+        for title, emoji, category, summary, body in GUIDES:
+            Article.objects.get_or_create(title=title, defaults=dict(emoji=emoji, category=category, summary=summary, body=body))
+
         User = get_user_model()
         admin, created = User.objects.get_or_create(username="admin", defaults={"is_staff": True, "is_superuser": True})
         if created:
@@ -217,14 +221,12 @@ class Command(BaseCommand):
             demo.set_password("demo12345")
             demo.save()
         profile, _ = Profile.objects.get_or_create(user=demo)
-        profile.delivery_zone = DeliveryZone.objects.first()
-        profile.save()
         profile.health_focuses.set(HealthFocus.objects.filter(slug__in=["diabetes"]))
         for n, q in [("Sweet potato", 500), ("Onion", 100), ("Salt", 50), ("Cooking oil", 200), ("Tomato", 150)]:
             PantryItem.objects.update_or_create(user=demo, ingredient=Ingredient.objects.get(name=n), defaults={"quantity": Decimal(q)})
 
         self.stdout.write(self.style.SUCCESS(
             f"Seeded {HealthFocus.objects.count()} focuses, {Ingredient.objects.count()} ingredients, "
-            f"{DeliveryZone.objects.count()} zones, {Recipe.objects.count()} recipes. "
+            f"{Recipe.objects.count()} recipes, {Food.objects.count()} foods, {Article.objects.count()} guides. "
             "Logins -> admin/admin12345 (staff), demo/demo12345 (customer)."
         ))

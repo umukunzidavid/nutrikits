@@ -11,6 +11,8 @@ urlpatterns = [
     path("login/", auth_views.LoginView.as_view(template_name="kits/login.html"), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("register/", views.register, name="register"),
+    path("advertise/", views.advertise, name="advertise"),
+    path("ad/<int:pk>/go/", views.ad_go, name="ad_go"),
     # shared JSON API
     path("api/version/", views.api_version),
     path("api/meta/", views.api_meta),
@@ -20,7 +22,11 @@ urlpatterns = [
     path("api/pantry/", views.api_pantry),
     path("api/pantry/<int:ingredient_id>/", views.api_pantry_delete),
     path("api/profile/", views.api_profile),
-    path("api/orders/", views.api_orders),
+    path("api/foods/", views.api_foods),
+    path("api/foods/<int:pk>/", views.api_food_detail),
+    path("api/articles/", views.api_articles),
+    path("api/articles/<int:pk>/", views.api_article_detail),
+    path("api/ads/", views.api_ads),
     # admin dashboard API (staff only)
     path("api/admin/recipes/", views.api_admin_recipes),
     path("api/admin/recipes/<int:pk>/", views.api_admin_recipe_detail),
@@ -28,6 +34,7 @@ urlpatterns = [
     path("api/admin/recipes/<int:pk>/images/<int:image_id>/", views.api_admin_recipe_image_detail),
     path("api/admin/recipes/<int:pk>/video/", views.api_admin_recipe_video),
     path("api/admin/ingredients/", views.api_admin_ingredients),
-    path("api/admin/orders/", views.api_admin_orders),
+    path("api/admin/ads/", views.api_admin_ads),
+    path("api/admin/ads/<int:pk>/", views.api_admin_ad_detail),
     path("api/admin/stats/", views.api_admin_stats),
 ]

@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -20,7 +21,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-3(e8@jwd06%8htfn8!tn*#&*^n&0-#7-cuyv$*8xf$87i0=1$q"
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY",
+    "django-insecure-local-development-only",
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -134,3 +138,9 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+
+# Advertising: shown on the "Advertise here" card when no sponsor is live. Change these to your real contacts.
+ADS_CONTACT_EMAIL = "ads@nutrikits.example"
+# Phone/WhatsApp with country code, e.g. "+250788123456". Leave empty to hide it.
+ADS_CONTACT_PHONE = ""

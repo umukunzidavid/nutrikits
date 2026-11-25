@@ -1,6 +1,8 @@
 import { api } from "./api.js";
 import { $, $$, esc, rwf, qty, toast, initTabs, fillSelect, matchClass, countUp, initAccordions, lockScroll } from "./ui.js";
 import { initCarousel } from "./carousel.js";
+import { foodCard, articleCard, foodModalHTML, articleModalHTML, kindEmoji } from "./learn.js";
+import { cardMedia, cardMediaClass, bindCardMedia, galleryHTML, bindGallery, adCard, adPlaceholder } from "./media.js";
 
 const state = {
   meta: null,
@@ -8,41 +10,54 @@ const state = {
   profile: null,
   activeFocus: new Set(),
   version: null,
-  orderCount: 0,
+  learnMode: "foods", kind: "", learnQ: "", foodCount: 0,
   lastFocus: null,
   closestCarousel: null,
+  f: { q: "", meal: "", max_cost: "", match: "", max_prep: "", max_kcal: "", cat: "", pantry: false, video: false, profile: false, uses: [], sort: "match" },
 };
 
+const SAVE_KEY = "nutrikits-filters";
+const GROUPS = [
+  { key: "max_cost", icon: "💰", title: "Estimated budget (what you still need)", opts: [["", "Any"], ["500", "≤ 500 RWF"], ["1000", "≤ 1,000"], ["2000", "≤ 2,000"], ["3000", "≤ 3,000"]] },
+  { key: "match", icon: "🧺", title: "How much I already have", opts: [["", "Any"], ["ready", "Nothing to buy"], ["missing2", "Up to 2 items missing"], ["half", "50%+ match"]] },
+  { key: "max_prep", icon: "⏱", title: "Prep time", opts: [["", "Any"], ["15", "≤ 15 min"], ["30", "≤ 30 min"], ["45", "≤ 45 min"]] },
+  { key: "max_kcal", icon: "🔥", title: "Calories per serving", opts: [["", "Any"], ["300", "≤ 300"], ["450", "≤ 450"], ["600", "≤ 600"]] },
+];
+const SORTS = [["match", "Best pantry match"], ["cost", "Lowest cost of what I need"], ["savings", "Biggest pantry savings"], ["total", "Lowest full price"],
+  ["prep", "Quickest"], ["calories", "Fewest calories"], ["newest", "Newest"], ["title", "A to Z"]];
+const AD_SLOTS = [4, 11]; // a sponsored card after the 4th and 11th meal, never more
+
 const CAT_EMOJI = { veg: "🥬", fruit: "🍎", grain: "🌾", legume: "🫘", protein: "🍗", dairy: "🥛", pantry: "🧂" };
-const STAGES = [["placed", "Placed"], ["packing", "Packing"], ["out", "On the way"], ["delivered", "Delivered"]];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const setStat = (sel, n) => countUp($(sel), n);
 
 /* ------------------------------------------------------------------ boot */
 async function boot() {
   state.meta = await api.get("/api/meta/");
-  const [ing, profile, pantry, orders] = await Promise.all([
-    api.get("/api/ingredients/"), api.get("/api/profile/"), api.get("/api/pantry/"), api.get("/api/orders/"),
+  const [ing, profile, pantry, foods] = await Promise.all([
+    api.get("/api/ingredients/"), api.get("/api/profile/"), api.get("/api/pantry/"), api.get("/api/foods/"),
   ]);
   state.ingredients = ing.ingredients;
   state.profile = profile;
-  state.orderCount = orders.orders.length;
+  state.foodCount = foods.foods.length;
 
   $("#who").textContent = state.meta.user.username;
   $("#hello").textContent = state.meta.user.username;
   setStat("#st-pantry", pantry.pantry.length);
-  setStat("#st-orders", state.orderCount);
+  setStat("#st-learn", state.foodCount);
 
+  restoreFilters();
   renderFocusChips();
-  fillSelect($("#meal-filter"), state.meta.meal_types, { placeholder: "All meals" });
+  renderFilterUI();
   fillSelect($("#pantry-ingredient"), state.ingredients.map((i) => ({ value: i.id, label: `${i.name} (${i.unit})` })));
   renderProfileForm();
+  syncFilterUI();
   state.closestCarousel = initCarousel($("#closest"));
   bindEvents();
 
   const show = initTabs((tab) => {
     if (tab === "pantry") loadPantry();
-    if (tab === "orders") loadOrders();
+    if (tab === "learn") loadLearn();
     if (tab === "meals") loadRecipes();
   });
   show("meals");
@@ -73,27 +88,141 @@ function startLiveSync() {
   setInterval(tick, 8000);
 }
 
+/* ------------------------------------------------------------------ filters (search, categories, budget, pantry) */
+const MEAL_EMOJI = { breakfast: "🌅", lunch: "🍛", dinner: "🌙", snack: "🍌" };
+const DEFAULT_F = { ...state.f, uses: [] };
+
+function saveFilters() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ f: state.f, focus: [...state.activeFocus] })); } catch (_) { /* private mode: fine */ }
+}
+function restoreFilters() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (_) { /* ignore */ }
+  if (saved?.f) {
+    for (const k of Object.keys(DEFAULT_F)) if (typeof saved.f[k] === typeof DEFAULT_F[k]) state.f[k] = saved.f[k];
+    state.f.uses = (Array.isArray(saved.f.uses) ? saved.f.uses : []).filter((id) => state.ingredients.some((i) => i.id === id));
+    if (!SORTS.some(([v]) => v === state.f.sort)) state.f.sort = "match";
+    (saved.focus || []).filter((slug) => state.meta.focuses.some((f) => f.slug === slug)).forEach((slug) => state.activeFocus.add(slug));
+  } else {
+    state.f.profile = state.profile.focuses.length > 0; // first visit: start from the saved health profile
+  }
+}
+
+function renderFilterUI() {
+  fillSelect($("#sort"), SORTS.map(([value, label]) => ({ value, label })));
+  $("#meal-pills").innerHTML = [
+    `<button class="chip" data-meal="">🍽 All meals</button>`,
+    ...state.meta.meal_types.map((m) => `<button class="chip" data-meal="${esc(m.value)}">${MEAL_EMOJI[m.value] ?? "🍲"} ${esc(m.label)}</button>`),
+    `<span class="sep" aria-hidden="true"></span>`,
+    `<button class="chip" id="pantry-chip" aria-pressed="false" title="Only meals that use something you already have">🧺 Uses my pantry</button>`,
+  ].join("");
+  $("#f-groups").innerHTML = GROUPS.map((g) => `
+    <div class="fgroup" data-key="${g.key}"><h4>${g.icon} ${esc(g.title)}</h4>
+      <div class="seg">${g.opts.map(([v, l]) => `<button type="button" data-v="${esc(v)}">${esc(l)}</button>`).join("")}</div></div>`).join("");
+  fillSelect($("#f-ing"), state.ingredients.map((i) => ({ value: i.id, label: i.kinyarwanda_name ? `${i.name} · ${i.kinyarwanda_name}` : i.name })), { placeholder: "Add an ingredient…" });
+  fillSelect($("#f-cat"), state.meta.categories, { placeholder: "Any type" });
+}
+
+const ingName = (id) => state.ingredients.find((i) => i.id === id)?.name ?? "?";
+const optLabel = (key, v) => GROUPS.find((g) => g.key === key).opts.find(([x]) => x === v)?.[1] ?? v;
+
+/** Filters that live in the panel (plus the pantry chip): drives the badge and the removable chips. */
+function panelFilters() {
+  const f = state.f, out = [];
+  GROUPS.forEach((g) => f[g.key] && out.push({ label: `${g.icon} ${optLabel(g.key, f[g.key])}`, clear: () => (f[g.key] = "") }));
+  if (f.cat) out.push({ label: `🍽 ${state.meta.categories.find((c) => c.value === f.cat)?.label ?? f.cat}`, clear: () => (f.cat = "") });
+  f.uses.forEach((id) => out.push({ label: `🥕 ${ingName(id)}`, clear: () => (f.uses = f.uses.filter((x) => x !== id)) }));
+  if (f.video) out.push({ label: "🎬 Has video", clear: () => (f.video = false) });
+  if (f.profile) out.push({ label: "🩺 My health profile", clear: () => (f.profile = false) });
+  if (f.pantry) out.push({ label: "🧺 Uses my pantry", clear: () => (f.pantry = false) });
+  return out;
+}
+const activeCount = () => panelFilters().length + (state.f.q.trim() ? 1 : 0) + (state.f.meal ? 1 : 0) + state.activeFocus.size;
+
+function syncFilterUI() {
+  const f = state.f;
+  if ($("#search").value !== f.q) $("#search").value = f.q;
+  $("#sort").value = f.sort;
+  $$("#meal-pills [data-meal]").forEach((b) => { const on = b.dataset.meal === f.meal; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  $("#pantry-chip").classList.toggle("pantry-on", f.pantry);
+  $("#pantry-chip").setAttribute("aria-pressed", String(f.pantry));
+  $$("#f-groups .fgroup").forEach((g) => $$("button", g).forEach((b) => b.classList.toggle("on", b.dataset.v === f[g.dataset.key])));
+  $("#f-cat").value = f.cat;
+  $("#f-video").checked = f.video;
+  $("#use-profile").checked = f.profile;
+  $("#f-picked").innerHTML = f.uses.map((id) => `<span class="af">${esc(ingName(id))}<button type="button" data-unuse="${id}" aria-label="Remove ${esc(ingName(id))}">×</button></span>`).join("");
+  $$("#focus-chips .chip").forEach((c) => { const on = state.activeFocus.has(c.dataset.slug); c.classList.toggle("on", on); c.setAttribute("aria-pressed", String(on)); });
+  const n = panelFilters().filter((x) => !x.label.startsWith("🧺 Uses")).length;
+  $("#f-count").textContent = n; $("#f-count").hidden = n === 0;
+}
+
+function renderActiveFilters() {
+  const list = panelFilters();
+  const total = activeCount();
+  $("#active-filters").innerHTML = total
+    ? list.map((x, i) => `<span class="af">${esc(x.label)}<button type="button" data-clear="${i}" aria-label="Remove filter">×</button></span>`).join("") +
+      `<span class="af clear"><button type="button" data-clear-all>Clear all</button></span>`
+    : "";
+}
+
+function resetAllFilters() {
+  Object.assign(state.f, { ...DEFAULT_F, uses: [], sort: state.f.sort });
+  state.activeFocus.clear();
+  changed();
+}
+function changed() { saveFilters(); syncFilterUI(); loadRecipes(); }
+
 /* ------------------------------------------------------------------ meals */
 function renderFocusChips() {
   $("#focus-chips").innerHTML = state.meta.focuses
-    .map((f) => `<button class="chip" data-slug="${esc(f.slug)}" aria-pressed="false" title="${esc(f.description)}">${f.icon} ${esc(f.name)}</button>`)
+    .map((f) => `<button class="chip ${state.activeFocus.has(f.slug) ? "on" : ""}" data-slug="${esc(f.slug)}" aria-pressed="${state.activeFocus.has(f.slug)}" title="${esc(f.description)}">${f.icon} ${esc(f.name)}</button>`)
     .join("");
 }
 
-async function loadRecipes() {
-  const params = new URLSearchParams();
+function queryString() {
+  const f = state.f, p = new URLSearchParams();
   let focuses = [...state.activeFocus];
-  if ($("#use-profile").checked) focuses = [...new Set([...focuses, ...state.profile.focuses])];
-  if (focuses.length) params.set("focus", focuses.join(","));
-  if ($("#meal-filter").value) params.set("meal", $("#meal-filter").value);
-  if ($("#search").value.trim()) params.set("q", $("#search").value.trim());
-  params.set("sort", $("#sort").value);
+  if (f.profile) focuses = [...new Set([...focuses, ...state.profile.focuses])];
+  if (focuses.length) p.set("focus", focuses.join(","));
+  if (f.meal) p.set("meal", f.meal);
+  if (f.q.trim()) p.set("q", f.q.trim());
+  ["max_cost", "max_prep", "max_kcal", "cat"].forEach((k) => f[k] && p.set(k, f[k]));
+  if (f.match === "ready") p.set("max_missing", "0");
+  if (f.match === "missing2") p.set("max_missing", "2");
+  if (f.match === "half") p.set("min_match", "50");
+  if (f.pantry) p.set("pantry", "1");
+  if (f.video) p.set("video", "1");
+  if (f.uses.length) p.set("uses", f.uses.join(","));
+  p.set("sort", f.sort);
+  return p;
+}
 
-  const [{ recipes }] = await Promise.all([api.get(`/api/recipes/?${params}`), loadClosest()]);
-  $("#result-count").innerHTML = `<b>${recipes.length}</b> meal${recipes.length === 1 ? "" : "s"}`;
-  $("#recipes").innerHTML = recipes.length
-    ? recipes.map(recipeCard).join("")
-    : `<div class="empty"><span class="big-e">🔎</span>No meals match these filters yet.<br>Try removing a health focus or an ingredient restriction.</div>`;
+let loadSeq = 0;
+async function loadRecipes() {
+  const seq = ++loadSeq;
+  const [{ recipes }, { ads, contact }] = await Promise.all([
+    api.get(`/api/recipes/?${queryString()}`),
+    api.get("/api/ads/?placement=portal").catch(() => ({ ads: [], contact: {} })),
+    loadClosest(),
+  ]);
+  if (seq !== loadSeq) return; // a newer search already replaced this one
+  $("#result-count").innerHTML = `<b>${recipes.length}</b> meal${recipes.length === 1 ? "" : "s"}${activeCount() ? " match your filters" : ""}`;
+  renderActiveFilters();
+
+  if (!recipes.length) {
+    const needPantry = state.f.pantry || state.f.match;
+    $("#recipes").innerHTML = `<div class="empty"><span class="big-e">🔎</span>No meals match these filters.<br>
+      ${needPantry ? "You may need to add what you have to your pantry first.<br>" : "Try a bigger budget, or remove a health focus."}
+      <p style="margin:.8rem 0 0"><button class="btn small primary" data-clear-all>Clear all filters</button></p></div>`;
+    return;
+  }
+  // Sponsored cards sit inside the grid like meals do. With no sponsor, one quiet "Advertise here" card shows instead.
+  const cards = recipes.map(recipeCard);
+  const slots = ads.length ? ads.map(adCard) : [adPlaceholder(contact)];
+  const at = AD_SLOTS.filter((n) => recipes.length >= Math.min(n, 3));
+  slots.slice(0, at.length).forEach((html, k) => cards.splice(Math.min(at[k], cards.length) + k, 0, html));
+  $("#recipes").innerHTML = cards.join("");
+  bindCardMedia($("#recipes"), recipes);
 }
 
 /** The sliding row: meals needing the fewest extra ingredients. Always uses the whole menu, not the filters. */
@@ -107,6 +236,7 @@ async function loadClosest() {
   if (!near.length) return;
   $("#closest-title").textContent = ready ? "Ready to cook now" : "Closest to ready";
   $("#closest-track").innerHTML = near.map(recipeCard).join("");
+  bindCardMedia($("#closest-track"), near);
   $("#closest-track").scrollLeft = 0;
   state.closestCarousel?.update();
 }
@@ -115,8 +245,8 @@ function recipeCard(r, i = 0) {
   const tags = r.focuses.slice(0, 3).map((f) => `<span class="tag">${f.icon} ${esc(f.name)}</span>`).join("");
   return `
   <article class="rcard recipe pop" style="--i:${Math.min(i, 12)}" data-id="${r.id}" tabindex="0" role="button" aria-label="Open ${esc(r.title)}">
-    <div class="rmedia tone-${esc(r.meal_type)}">
-      ${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy">` : `<span class="remoji" aria-hidden="true">${esc(r.emoji)}</span>`}
+    <div class="rmedia tone-${esc(r.meal_type)} ${cardMediaClass(r)}">
+      ${cardMedia(r)}
       <span class="rtime">⏱ ${r.prep_minutes} min</span>
       ${r.missing_count === 0 ? `<span class="ready">Ready to cook!</span>` : ""}
     </div>
@@ -129,22 +259,13 @@ function recipeCard(r, i = 0) {
         <div class="match"><span>Pantry match</span><span>${r.match_percent}%</span></div>
         <div class="bar ${matchClass(r.match_percent)}"><span style="width:${r.match_percent}%"></span></div>
       </div>
-      <div class="price">${r.missing_count === 0 ? "Nothing to buy" : `Buy ${r.missing_count} item${r.missing_count > 1 ? "s" : ""}: ${rwf(r.missing_cost_rwf)}`}
+      <div class="price">${r.missing_count === 0 ? "Nothing to buy" : `Need ${r.missing_count} item${r.missing_count > 1 ? "s" : ""} · about ${rwf(r.missing_cost_rwf)}`}
         ${r.savings_rwf > 0 ? `<s>${rwf(r.full_cost_rwf)}</s>` : ""}</div>
     </div>
   </article>`;
 }
 
 /* ------------------------------------------------------------------ gallery + video */
-function galleryHTML(r) {
-  if (!r.images.length) return `<div class="mhead tone-${esc(r.meal_type)}"><span class="big-emoji" aria-hidden="true">${esc(r.emoji)}</span></div>`;
-  const thumbs = r.images.length > 1
-    ? `<div class="thumbs">${r.images.map((i, n) =>
-        `<img src="${esc(i.url)}" alt="Photo ${n + 1} of ${esc(r.title)}" data-full="${esc(i.url)}" class="${n === 0 ? "on" : ""}" loading="lazy">`).join("")}</div>`
-    : "";
-  return `<div class="gallery"><img class="main" src="${esc(r.images[0].url)}" alt="${esc(r.title)}">${thumbs}</div>`;
-}
-
 function videoHTML(r) {
   const player = r.video.type === "file"
     ? `<video controls preload="metadata" playsinline src="${esc(r.video.url)}">Your browser can't play this video.</video>`
@@ -166,15 +287,10 @@ async function openRecipe(id, servings, keepOpen) {
   const r = await api.get(`/api/recipes/${id}/${servings ? `?servings=${servings}` : ""}`);
   const open = new Set(keepOpen ?? ["list"]);
 
-  const zoneOptions = state.meta.zones
-    .map((z) => `<option value="${z.id}" ${z.id === state.profile.delivery_zone ? "selected" : ""}>${esc(z.name)} · ${rwf(z.fee_rwf)} · ~${z.eta_minutes} min</option>`)
-    .join("");
-  const payOptions = state.meta.payments.map((p) => `<option value="${p.value}">${esc(p.label)}</option>`).join("");
-  const fee = state.meta.zones.find((z) => z.id === state.profile.delivery_zone)?.fee_rwf ?? state.meta.zones[0]?.fee_rwf ?? 0;
-
   const lines = r.lines.map((l) => `
     <div class="ing-line">
-      <span>${esc(l.name)} ${l.kinyarwanda_name ? `<span class="muted tiny">(${esc(l.kinyarwanda_name)})</span>` : ""}</span>
+      <span>${esc(l.name)} ${l.kinyarwanda_name ? `<span class="muted tiny">(${esc(l.kinyarwanda_name)})</span>` : ""}
+        ${l.food_id ? `<button class="info-btn" data-food="${l.food_id}" data-from="${id}" aria-label="About ${esc(l.name)}: benefits and cautions" title="Benefits and cautions">ℹ️</button>` : ""}</span>
       <span>${l.in_pantry ? `<span class="ok">✓ in pantry</span>`
         : `<span class="need">need ${qty(l.missing, l.unit)}</span> <span class="muted tiny">· ${rwf(l.cost_rwf)}</span>`}
         <span class="muted tiny"> / ${qty(l.needed, l.unit)} total</span></span>
@@ -183,17 +299,16 @@ async function openRecipe(id, servings, keepOpen) {
   const shopping = `
     ${lines}
     <div class="summary">
-      <div class="line"><span>Ingredients to buy (${r.missing_count})</span><span>${rwf(r.missing_cost_rwf)}</span></div>
-      <div class="line"><span>You save by using your pantry</span><span>${rwf(r.savings_rwf)}</span></div>
-      <div class="line"><span>Delivery</span><span id="fee">${r.missing_count ? rwf(fee) : "-"}</span></div>
-      <div class="line total"><span>Total</span><span id="total">${rwf(r.missing_cost_rwf + (r.missing_count ? fee : 0))}</span></div>
+      <div class="line"><span>Still needed (${r.missing_count})</span><span>~${rwf(r.missing_cost_rwf)}</span></div>
+      <div class="line"><span>Saved by using your pantry</span><span>~${rwf(r.savings_rwf)}</span></div>
     </div>
+    <p class="muted tiny" style="margin:.4rem 0 0">Estimated market prices. Real prices change by market and season.</p>
     ${r.missing_count ? `
-    <div class="row">
-      <label>Deliver to <select id="o-zone">${zoneOptions}</select></label>
-      <label>Pay with <select id="o-pay">${payOptions}</select></label>
-    </div>
-    <button id="order-btn" class="btn primary block" style="margin-top:.8rem">Order missing ingredients</button>`
+    <div class="row" style="margin-top:.8rem">
+      <button id="copy-list" class="btn grow">📋 Copy list</button>
+      <a id="wa-list" class="btn grow" target="_blank" rel="noopener">💬 Send on WhatsApp</a>
+      <button id="print-list" class="btn">🖨 Print</button>
+    </div>`
       : `<div class="alert" style="background:var(--mint);color:var(--green-dark)">You have everything. Time to cook! 🎉</div>`}`;
 
   const steps = `<ol class="steps">${r.instructions.map((s) => `<li><span>${esc(s)}</span></li>`).join("")}</ol>`;
@@ -227,11 +342,7 @@ async function openRecipe(id, servings, keepOpen) {
   initAccordions($("#modal-body"));
   if (wasHidden) $("#modal-close").focus({ preventScroll: true });
 
-  $$(".gallery .thumbs img", $("#modal-body")).forEach((t) =>
-    t.addEventListener("click", () => {
-      $(".gallery .main", $("#modal-body")).src = t.dataset.full;
-      $$(".gallery .thumbs img", $("#modal-body")).forEach((x) => x.classList.toggle("on", x === t));
-    }));
+  bindGallery($("#modal-body"));
 
   $$("[data-step]", $("#modal-body")).forEach((b) =>
     b.addEventListener("click", () => {
@@ -240,28 +351,18 @@ async function openRecipe(id, servings, keepOpen) {
       openRecipe(id, next, keep);
     }));
 
-  const zoneSel = $("#o-zone");
-  zoneSel?.addEventListener("change", () => {
-    const z = state.meta.zones.find((x) => x.id === Number(zoneSel.value));
-    $("#fee").textContent = rwf(z.fee_rwf);
-    $("#total").textContent = rwf(r.missing_cost_rwf + z.fee_rwf);
+  // Shopping list: you buy the ingredients yourself, wherever you like.
+  const text = [`Shopping list: ${r.title} (${r.servings} serving${r.servings > 1 ? "s" : ""})`,
+    ...r.lines.filter((l) => !l.in_pantry).map((l) => `- ${qty(l.missing, l.unit)} ${l.name}`),
+    `Estimated cost: ${rwf(r.missing_cost_rwf)}`].join("\n");
+  const wa = $("#wa-list");
+  if (wa) wa.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  $("#copy-list")?.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(text); toast("List copied", "ok"); }
+    catch (_) { toast("Couldn't copy. Use WhatsApp or Print instead", "err"); }
   });
-
-  $("#order-btn")?.addEventListener("click", async (e) => {
-    e.target.disabled = true;
-    try {
-      const { order } = await api.post("/api/orders/", {
-        recipe_id: id, servings: r.servings, zone_id: Number(zoneSel.value), payment_method: $("#o-pay").value,
-      });
-      closeModal();
-      state.orderCount += 1;
-      setStat("#st-orders", state.orderCount);
-      toast(`Order #${order.id} placed · ${rwf(order.total_rwf)} total`, "ok");
-    } catch (err) {
-      toast(err.message, "err");
-      e.target.disabled = false;
-    }
-  });
+  $("#print-list")?.addEventListener("click", () => window.print());
+  $$("[data-food]", $("#modal-body")).forEach((b) => b.addEventListener("click", () => openFood(b.dataset.food, Number(b.dataset.from))));
 }
 
 function closeModal() {
@@ -296,43 +397,65 @@ async function loadPantry() {
       </div>`).join("")}</div>`).join("");
 }
 
-/* ------------------------------------------------------------------ orders */
-function trackerHTML(o) {
-  if (o.status === "cancelled") return `<p style="margin:.8rem 0 0"><span class="pill bad">Cancelled</span></p>`;
-  const idx = Math.max(0, STAGES.findIndex(([s]) => s === o.status));
-  return `<div class="track-steps" style="--p:${idx}"><span class="fillbar"></span>${STAGES.map(([, label], i) =>
-    `<div class="ts ${i <= idx ? "done" : ""} ${i === idx && o.status !== "delivered" ? "now" : ""}"><i>${i <= idx && (i < idx || o.status === "delivered") ? "✓" : i + 1}</i>${label}</div>`).join("")}</div>`;
+/* ------------------------------------------------------------------ learn */
+function showModal(html) {
+  if ($("#modal").hidden) state.lastFocus = document.activeElement;
+  $("#modal-body").innerHTML = html;
+  $("#modal").hidden = false;
+  lockScroll(true);
+  $("#modal").scrollTop = 0;
+  $("#modal-close").focus({ preventScroll: true });
 }
 
-async function loadOrders() {
-  const { orders } = await api.get("/api/orders/");
-  state.orderCount = orders.length;
-  $("#st-orders").textContent = orders.length;
-  $("#orders-list").innerHTML = orders.length
-    ? orders.map((o, i) => `
-      <div class="card order pop" style="--i:${Math.min(i, 10)}">
-        <div class="order-top">
-          <div class="grow-1"><strong>#${o.id} · ${esc(o.recipe_title)}</strong>
-            <span class="muted tiny">${new Date(o.created_at).toLocaleString()} · ${esc(o.zone_name)} · ${esc(o.payment_method)}</span></div>
-          <span class="pill ${o.status === "delivered" ? "" : o.status === "cancelled" ? "bad" : "blue"}">${esc(o.status_label)}</span>
-          <b>${rwf(o.total_rwf)}</b>
-        </div>
-        ${trackerHTML(o)}
-        <div class="order-items">${o.items.map((it) => `${qty(it.quantity, it.unit)} ${esc(it.name)}`).join(" · ")}</div>
-      </div>`).join("")
-    : `<div class="empty"><span class="big-e">📦</span>No orders yet.<br>Pick a meal and order only the missing ingredients.</div>`;
+async function openFood(id, backRecipe) {
+  const { food } = await api.get(`/api/foods/${id}/`);
+  showModal(foodModalHTML(food, state.meta.food_kinds, backRecipe));
+  const body = $("#modal-body");
+  $("[data-back]", body)?.addEventListener("click", (e) => openRecipe(Number(e.currentTarget.dataset.back)));
+  $$("[data-recipe]", body).forEach((b) => b.addEventListener("click", () => openRecipe(Number(b.dataset.recipe))));
+}
+
+async function openArticle(id) {
+  const { article } = await api.get(`/api/articles/${id}/`);
+  showModal(articleModalHTML(article));
+}
+
+function renderLearnControls() {
+  $$("#learn-mode button").forEach((b) => b.classList.toggle("on", b.dataset.mode === state.learnMode));
+  $("#food-kinds").hidden = state.learnMode !== "foods";
+  $("#learn-search").hidden = state.learnMode !== "foods";
+  $("#food-kinds").innerHTML = [`<button class="chip ${state.kind ? "" : "on"}" data-kind="">🍽 All</button>`,
+    ...state.meta.food_kinds.map((k) => `<button class="chip ${state.kind === k.value ? "on" : ""}" data-kind="${k.value}">${kindEmoji(k.value)} ${esc(k.label)}</button>`)].join("");
+}
+
+async function loadLearn() {
+  renderLearnControls();
+  const foods = state.learnMode === "foods";
+  $("#foods").hidden = !foods;
+  $("#guides").hidden = foods;
+  const params = new URLSearchParams();
+  if (state.kind) params.set("kind", state.kind);
+  if (state.learnQ.trim()) params.set("q", state.learnQ.trim());
+  const [data, ads] = await Promise.all([
+    foods ? api.get(`/api/foods/?${params}`) : api.get("/api/articles/"),
+    api.get("/api/ads/?placement=learn").catch(() => ({ ads: [], contact: {} })),
+  ]);
+  const items = foods ? data.foods : data.articles;
+  const cards = items.map((x, i) => (foods ? foodCard(x, i) : articleCard(x, i)));
+  if (!cards.length) {
+    $(foods ? "#foods" : "#guides").innerHTML = `<div class="empty"><span class="big-e">🔎</span>Nothing found. Try another word, such as the Kinyarwanda name.</div>`;
+    return;
+  }
+  const slot = ads.ads.length ? adCard(ads.ads[0]) : adPlaceholder(ads.contact);
+  if (cards.length >= 4) cards.splice(Math.min(6, cards.length), 0, slot);
+  $(foods ? "#foods" : "#guides").innerHTML = cards.join("");
 }
 
 /* ------------------------------------------------------------------ profile */
 function renderProfileForm() {
   $("#profile-focuses").innerHTML = state.meta.focuses.map((f) => `
     <label class="check"><input type="checkbox" value="${esc(f.slug)}" ${state.profile.focuses.includes(f.slug) ? "checked" : ""}> ${f.icon} ${esc(f.name)}</label>`).join("");
-  fillSelect($("#p-zone"), state.meta.zones.map((z) => ({ value: z.id, label: `${z.name} (${rwf(z.fee_rwf)})` })), { placeholder: "Choose your area…" });
-  $("#p-zone").value = state.profile.delivery_zone ?? "";
   $("#p-allergies").value = state.profile.allergies;
-  $("#p-phone").value = state.profile.phone;
-  $("#p-note").value = state.profile.address_note;
-  $("#use-profile").checked = state.profile.focuses.length > 0;
 }
 
 /* ------------------------------------------------------------------ events */
@@ -340,21 +463,68 @@ function bindEvents() {
   $("#focus-chips").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
     if (!chip) return;
-    const s = chip.dataset.slug;
-    state.activeFocus.has(s) ? state.activeFocus.delete(s) : state.activeFocus.add(s);
-    chip.classList.toggle("on");
-    chip.setAttribute("aria-pressed", String(state.activeFocus.has(s)));
-    loadRecipes();
+    const slug = chip.dataset.slug;
+    state.activeFocus.has(slug) ? state.activeFocus.delete(slug) : state.activeFocus.add(slug);
+    changed();
   });
-  ["#meal-filter", "#sort", "#use-profile"].forEach((s) => $(s).addEventListener("change", loadRecipes));
+  $("#learn-mode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.learnMode = b.dataset.mode; loadLearn(); } });
+  $("#food-kinds").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.kind = b.dataset.kind; loadLearn(); } });
+  let lt;
+  $("#learn-search").addEventListener("input", () => { clearTimeout(lt); lt = setTimeout(() => { state.learnQ = $("#learn-search").value; loadLearn(); }, 250); });
+  const openLearn = (e) => {
+    const f = e.target.closest("[data-food]"), a = e.target.closest("[data-article]");
+    if (f) openFood(f.dataset.food); else if (a) openArticle(a.dataset.article);
+  };
+  $("#tab-learn").addEventListener("click", openLearn);
+  $("#tab-learn").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { if (e.target.closest("[data-food],[data-article]")) { e.preventDefault(); openLearn(e); } } });
   let t;
-  $("#search").addEventListener("input", () => { clearTimeout(t); t = setTimeout(loadRecipes, 250); });
+  $("#search").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { state.f.q = $("#search").value; changed(); }, 250); });
+  $("#sort").addEventListener("change", () => { state.f.sort = $("#sort").value; changed(); });
+  $("#meal-pills").addEventListener("click", (e) => {
+    const b = e.target.closest(".chip");
+    if (!b) return;
+    if (b.id === "pantry-chip") state.f.pantry = !state.f.pantry;
+    else state.f.meal = b.dataset.meal;
+    changed();
+  });
+  $("#filters-toggle").addEventListener("click", () => {
+    const panel = $("#filters-panel"), open = panel.hidden;
+    panel.hidden = !open;
+    $("#filters-toggle").setAttribute("aria-expanded", String(open));
+  });
+  $("#f-groups").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (!b) return;
+    state.f[b.closest(".fgroup").dataset.key] = b.dataset.v;
+    changed();
+  });
+  $("#f-ing").addEventListener("change", () => {
+    const id = Number($("#f-ing").value);
+    if (id && !state.f.uses.includes(id)) state.f.uses = [...state.f.uses, id];
+    $("#f-ing").value = "";
+    changed();
+  });
+  $("#f-picked").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-unuse]");
+    if (b) { state.f.uses = state.f.uses.filter((id) => id !== Number(b.dataset.unuse)); changed(); }
+  });
+  $("#f-cat").addEventListener("change", () => { state.f.cat = $("#f-cat").value; changed(); });
+  $("#f-video").addEventListener("change", () => { state.f.video = $("#f-video").checked; changed(); });
+  $("#use-profile").addEventListener("change", () => { state.f.profile = $("#use-profile").checked; changed(); });
+  $("#active-filters").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.hasAttribute("data-clear-all")) return resetAllFilters();
+    panelFilters()[Number(b.dataset.clear)]?.clear();
+    changed();
+  });
+  document.addEventListener("click", (e) => { if (e.target.closest("#recipes [data-clear-all], #f-clear")) resetAllFilters(); });
 
   // One delegated handler for both the main grid and the sliding row
   const openFrom = (e) => { const c = e.target.closest(".recipe"); if (c) openRecipe(c.dataset.id); };
   ["#recipes", "#closest-track"].forEach((sel) => {
     $(sel).addEventListener("click", openFrom);
-    $(sel).addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFrom(e); } });
+    $(sel).addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".recipe")) { e.preventDefault(); openFrom(e); } });
   });
 
   $("#modal-close").addEventListener("click", closeModal);
@@ -402,11 +572,9 @@ function bindEvents() {
       state.profile = await api.post("/api/profile/", {
         focuses: $$("#profile-focuses input:checked").map((i) => i.value),
         allergies: $("#p-allergies").value,
-        delivery_zone: $("#p-zone").value || null,
-        phone: $("#p-phone").value,
-        address_note: $("#p-note").value,
       });
-      $("#use-profile").checked = state.profile.focuses.length > 0;
+      state.f.profile = state.profile.focuses.length > 0;
+      saveFilters(); syncFilterUI();
       toast("Health profile saved", "ok");
     } catch (err) { toast(err.message, "err"); }
   });

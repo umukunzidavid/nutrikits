@@ -8,7 +8,7 @@
   <nav id="tabs" class="tabs" aria-label="Sections">
     <button data-tab="meals" class="active"><span class="ti">🍲</span><span class="tl">Meals</span></button>
     <button data-tab="pantry"><span class="ti">🧺</span><span class="tl">Pantry</span></button>
-    <button data-tab="orders"><span class="ti">📦</span><span class="tl">Orders</span></button>
+    <button data-tab="learn"><span class="ti">📚</span><span class="tl">Learn</span></button>
     <button data-tab="profile"><span class="ti">🩺</span><span class="tl">Profile</span></button>
   </nav>
   <div class="user">
@@ -27,12 +27,12 @@
       <div class="phero-text">
         <p class="eyebrow-l">Your kitchen</p>
         <h1>Hello, <span class="hl" id="hello">there</span> 👋</h1>
-        <p>Pick a health focus and we'll show what you can cook, and exactly what you still need to buy.</p>
+        <p>Pick a health focus and we'll show what you can cook with what you have, and what's still missing.</p>
       </div>
       <div class="phero-stats" aria-label="Your summary">
         <div class="pstat"><b id="st-ready">·</b><span>ready to cook</span></div>
         <div class="pstat"><b id="st-pantry">·</b><span>pantry items</span></div>
-        <div class="pstat"><b id="st-orders">·</b><span>orders</span></div>
+        <div class="pstat"><b id="st-learn">·</b><span>foods to explore</span></div>
       </div>
     </div>
     <div class="notice">⚕️ <b>General nutrition information, not medical advice.</b> Health tags and nutrition notes don't replace your own doctor or dietitian. <a href="{% url 'landing' %}#safety" target="_blank">Safety guide</a></div>
@@ -44,16 +44,31 @@
     </div>
 
     <div id="focus-chips" class="chips" role="group" aria-label="Health focus"></div>
-    <div class="filters">
-      <input id="search" type="search" placeholder="🔍 Search meals…" aria-label="Search meals">
-      <select id="meal-filter" aria-label="Meal type"><option value="">All meals</option></select>
-      <select id="sort" aria-label="Sort">
-        <option value="match">Best pantry match</option>
-        <option value="cost">Lowest cost to buy</option>
-        <option value="calories">Fewest calories</option>
-      </select>
-      <label class="check"><input type="checkbox" id="use-profile"> Use my health profile</label>
+
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="🔍 Search meals or ingredients (try beans, ibishyimbo, fish…)" aria-label="Search meals or ingredients">
+      <button type="button" class="btn" id="filters-toggle" aria-expanded="false" aria-controls="filters-panel">⚙️ Filters <span id="f-count" class="fbadge" hidden>0</span></button>
+      <select id="sort" aria-label="Sort meals"></select>
     </div>
+    <div id="meal-pills" class="chips pills-row" role="group" aria-label="Meal type"></div>
+
+    <div id="filters-panel" class="fpanel" hidden>
+      <div id="f-groups" style="display:contents"></div>
+      <div class="fgroup"><h4>🥕 Must include these ingredients</h4>
+        <select id="f-ing" aria-label="Add an ingredient the meal must include"></select>
+        <div id="f-picked" class="picked"></div></div>
+      <div class="fgroup"><h4>🍽 Ingredient type</h4>
+        <select id="f-cat" aria-label="Ingredient type"></select></div>
+      <div class="fbottom">
+        <span style="display:flex;gap:1.2rem;flex-wrap:wrap">
+          <label class="check"><input type="checkbox" id="f-video"> 🎬 Has a demo video</label>
+          <label class="check"><input type="checkbox" id="use-profile"> 🩺 Use my health profile</label>
+        </span>
+        <button type="button" id="f-clear" class="btn small ghost">Clear all filters</button>
+      </div>
+    </div>
+
+    <div id="active-filters" class="active-filters" aria-live="polite"></div>
     <div class="result-line"><span id="result-count" aria-live="polite"></span></div>
     <div id="recipes" class="grid"></div>
   </section>
@@ -73,9 +88,16 @@
     <div id="pantry-list" style="margin-top:1.2rem"></div>
   </section>
 
-  <section id="tab-orders" class="tab" hidden>
-    <div class="page-head"><span class="ico t-blue">📦</span><div><h2>My orders</h2><p>Follow your missing-ingredient deliveries.</p></div></div>
-    <div id="orders-list" class="list"></div>
+  <section id="tab-learn" class="tab" hidden>
+    <div class="page-head"><span class="ico t-mint">📚</span><div><h2>Learn about food</h2><p>What is in your fruit, vegetables and staples: the benefits, and who should take care.</p></div></div>
+    <div class="notice">⚕️ <b>General information, not medical advice.</b> Ask your doctor, nurse or dietitian what suits <i>you</i>, especially with a health condition, allergy, pregnancy or medicines.</div>
+    <div class="toolbar learn-bar">
+      <input id="learn-search" type="search" placeholder="🔍 Search foods (try dodo, avoka, beans…)" aria-label="Search foods">
+      <div class="seg" id="learn-mode" role="group" aria-label="Foods or guides"><button type="button" data-mode="foods" class="on">🍎 Foods</button><button type="button" data-mode="guides">📖 Guides</button></div>
+    </div>
+    <div id="food-kinds" class="chips pills-row" role="group" aria-label="Food type"></div>
+    <div id="foods" class="grid foods"></div>
+    <div id="guides" class="grid foods" hidden></div>
   </section>
 
   <section id="tab-profile" class="tab" hidden>
@@ -86,11 +108,6 @@
         <div id="profile-focuses" class="checks"></div></div>
       <div class="panel-card t-yellow"><h3>Ingredients to avoid</h3><p>Comma separated, for example Groundnuts, Eggs. Meals containing these are hidden.</p>
         <input id="p-allergies" placeholder="Groundnuts, Milk" aria-label="Ingredients to avoid"></div>
-      <div class="panel-card t-blue"><h3>Delivery</h3><p>Where should we bring your ingredients?</p>
-        <div class="stack" style="gap:.7rem">
-          <label>Kigali zone<select id="p-zone"></select></label>
-          <div class="row"><label>Phone <input id="p-phone" placeholder="07XX XXX XXX"></label><label>Delivery note <input id="p-note" placeholder="Street, house number, landmark"></label></div>
-        </div></div>
       <div><button class="btn primary">Save profile</button></div>
     </form>
   </section>

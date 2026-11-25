@@ -1,0 +1,60 @@
+{% extends "kits/base.html" %}
+{% load static %}
+{% block title %}Advertise · NutriKits Rwanda{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'kits/css/landing.css' %}">{% endblock %}
+{% block bodyclass %}landing{% endblock %}
+{% block content %}
+<header class="lnav"><div class="lnav-in">
+  <a class="lbrand" href="{% url 'landing' %}"><span>🌿</span> NutriKits <em>Rwanda</em></a>
+  <nav class="lmenu open-static"><ul><li><a href="{% url 'landing' %}">Home</a></li></ul></nav>
+</div></header>
+
+<main>
+<section class="ad-hero">
+  <div class="ad-hero-in">
+    <p class="eyebrow-l">For businesses and organisations</p>
+    <h1>Reach people who are <span class="hl">planning their meals</span></h1>
+    <p class="hero-lead">NutriKits is a free Rwandan website where people choose what to cook and learn about the food they eat. Farms, markets, shops, clinics and health programmes can place a clearly labelled card in front of them.</p>
+    <div class="cta-row">{% include "kits/_contact_links.html" %}</div>
+  </div>
+</section>
+
+<section class="sec narrow-s">
+  <div class="sec-head"><h2>Where your ad <em>appears</em></h2></div>
+  <div class="safety-cards">
+    <div class="sc"><span>🍲</span><h3>Inside the meal list</h3><p>A native card between recipes, in the same style as the meals. Seen by people looking for something to cook.</p></div>
+    <div class="sc"><span>📚</span><h3>In the food library</h3><p>A card among fruit, vegetable and staple pages, seen by people reading about what to eat.</p></div>
+    <div class="sc"><span>🏠</span><h3>On the home page</h3><p>One slim band that visitors see before signing up.</p></div>
+  </div>
+  <p class="note-l"><b>No popups, no autoplay, no tracking across other sites.</b> Every ad is labelled "Sponsored" and shows a picture, a headline, a short line and a button. You get a report of how many people saw it and clicked.</p>
+</section>
+
+<section class="sec narrow-s">
+  <div class="sec-head"><h2>Our <em>advertising rules</em></h2><p>They protect people who use the site to make health decisions.</p></div>
+  <div class="safety-cards">
+    <div class="sc"><span>🚫</span><h3>No health or medical claims</h3><p>No cures, "detox", weight-loss promises, or claims that a product treats or prevents a disease or condition.</p></div>
+    <div class="sc"><span>🍼</span><h3>No baby-milk replacements</h3><p>No advertising of infant formula or products that discourage breastfeeding.</p></div>
+    <div class="sc"><span>🍬</span><h3>Be careful with sugary and alcohol products</h3><p>We may decline ads for alcohol, tobacco or heavily sugared drinks and snacks.</p></div>
+    <div class="sc"><span>🔒</span><h3>Your privacy is kept</h3><p>Ads are not targeted using anyone's health profile, allergies or pantry, and we never sell personal or health information.</p></div>
+    <div class="sc"><span>✅</span><h3>Honest and local</h3><p>Real businesses with a real link. We can refuse or remove any ad.</p></div>
+    <div class="sc"><span>⚕️</span><h3>Ads are not advice</h3><p>Each ad says it is not medical advice or a recommendation from a doctor.</p></div>
+  </div>
+</section>
+
+<section class="sec narrow-s">
+  <div class="sec-head"><h2>How to <em>start</em></h2></div>
+  <ol class="adsteps">
+    <li><b>Contact us</b> with your business, what you want to promote and the link people should visit.</li>
+    <li><b>Send a picture</b> and a headline of up to 80 characters, plus an optional line of up to 160.</li>
+    <li><b>We review it</b> against the rules and agree dates and price together.</li>
+    <li><b>You see the results</b>: views and clicks while your ad runs.</li>
+  </ol>
+  <p class="note-l">Pricing is agreed directly with you. Local and small businesses are welcome.</p>
+</section>
+</main>
+
+<footer class="lfoot"><div class="lfoot-in">
+  <div><div class="lbrand light"><span>🌿</span> NutriKits <em>Rwanda</em></div><p>General nutrition information only. Not a substitute for professional medical advice.</p></div>
+  <div><h5>Site</h5><a href="{% url 'landing' %}">Home</a><a href="{% url 'login' %}">Sign in</a></div>
+</div></footer>
+{% endblock %}

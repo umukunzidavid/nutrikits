@@ -19,7 +19,7 @@ async function boot() {
   const show = initTabs((tab) => {
     if (tab === "recipes") loadRecipes();
     if (tab === "ingredients") renderIngredients();
-    if (tab === "orders") loadOrders();
+    if (tab === "ads") loadAds();
     loadStats();
   });
   show("publish");
@@ -38,7 +38,8 @@ async function loadStats() {
   const s = await api.get("/api/admin/stats/");
   const items = [
     ["📚 Recipes", s.recipes, String], ["✅ Published", s.published, String], ["🥬 Ingredients", s.ingredients, String],
-    ["📦 Orders", s.orders, String], ["💰 Revenue", s.revenue_rwf, rwf], ["👥 Customers", s.users, String],
+    ["🍎 Foods", s.foods, String], ["📖 Guides", s.guides, String], ["👥 Users", s.users, String],
+    ["👁 Ad views", s.ad_impressions, String], ["👆 Ad clicks", s.ad_clicks, String],
   ];
   $("#stats").innerHTML = items.map(([l]) => `<div class="stat"><b>0</b><span>${l}</span></div>`).join("");
   $$("#stats .stat b").forEach((b, i) => {
@@ -252,25 +253,77 @@ async function saveIngredient(e) {
   } catch (err) { toast(err.message, "err"); }
 }
 
-/* ---------------------------------------------------------------- orders */
-async function loadOrders() {
-  const { orders, statuses } = await api.get("/api/admin/orders/");
-  $("#order-table").innerHTML = orders.map((o) => `
-    <div class="card">
+/* ---------------------------------------------------------------- ads */
+let adsCache = [];
+const PLACE = { both: "Everywhere", landing: "Landing page", portal: "Meals list", learn: "Learn pages" };
+
+async function loadAds() {
+  const { ads, contact } = await api.get("/api/admin/ads/");
+  adsCache = ads;
+  $("#ad-contact").textContent = contact.email || contact.phone || "not set (edit ADS_CONTACT_EMAIL in settings.py)";
+  $("#ad-list").innerHTML = ads.map((a) => `
+    <div class="card item-ad">
       <div class="item" style="border:0;padding:0">
-        <div class="grow-1"><strong>#${o.id} · ${esc(o.recipe_title)} ×${o.servings}</strong>
-          <span class="muted tiny">${esc(o.customer)} · ${esc(o.zone_name)} · ${esc(o.payment_method)} · ${new Date(o.created_at).toLocaleString()}</span></div>
-        <b>${rwf(o.total_rwf)}</b>
-        <select data-order="${o.id}" style="width:auto">${statuses.map((s) =>
-          `<option value="${s.value}" ${s.value === o.status ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select>
+        ${a.image ? `<img class="ad-thumb" src="${esc(a.image)}" alt="">` : `<span class="ad-thumb ad-mark">📣</span>`}
+        <div class="grow-1"><strong>${esc(a.sponsor)}: ${esc(a.headline)}</strong>
+          <span class="muted tiny">${esc(PLACE[a.placement])} · ${a.starts_on || "now"} → ${a.ends_on || "no end"} · ${a.impressions} views · ${a.clicks} click${a.clicks === 1 ? "" : "s"} · ${a.ctr}% click rate</span></div>
+        <span class="pill ${a.live ? "" : "warn"}">${a.live ? "Live" : a.is_active ? "Scheduled / ended" : "Paused"}</span>
+        <button class="btn small" data-ad-edit="${a.id}">Edit</button>
+        <button class="btn small" data-ad-toggle="${a.id}">${a.is_active ? "Pause" : "Resume"}</button>
+        <button class="btn small ghost" data-ad-del="${a.id}">Delete</button>
       </div>
-      <div class="muted tiny" style="margin-top:.4rem">${o.items.map((i) => `${i.quantity}${i.unit} ${esc(i.name)}`).join(" · ")}</div>
-    </div>`).join("") || `<div class="empty">No orders yet.</div>`;
-  $$("[data-order]").forEach((s) => s.addEventListener("change", async () => {
-    await api.post("/api/admin/orders/", { id: Number(s.dataset.order), status: s.value });
-    toast("Order status updated", "ok");
-    loadStats();
-  }));
+    </div>`).join("") || `<div class="empty">No ads yet. Visitors currently see the "Advertise here" card. Add a sponsor above to replace it.</div>`;
+}
+
+function resetAdForm() {
+  $("#ad-form").reset();
+  $("#a-id").value = "";
+  $("#ad-title").textContent = "Add a sponsor";
+}
+
+function adFormData(extra = {}) {
+  const fd = new FormData($("#ad-form"));
+  fd.set("is_active", $("#a-active").checked ? "1" : "0");
+  Object.entries(extra).forEach(([k, v]) => fd.set(k, v));
+  return fd;
+}
+
+async function saveAd(e) {
+  e.preventDefault();
+  try {
+    await api.post("/api/admin/ads/", adFormData());
+    toast("Ad saved", "ok");
+    resetAdForm();
+    loadAds();
+  } catch (err) { toast(err.message, "err"); }
+}
+
+async function onAdAction(e) {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const find = (id) => adsCache.find((a) => String(a.id) === id);
+  try {
+    if (b.dataset.adEdit) {
+      const a = find(b.dataset.adEdit);
+      $("#a-id").value = a.id; $("#a-sponsor").value = a.sponsor; $("#a-headline").value = a.headline; $("#a-text").value = a.text;
+      $("#a-link").value = a.link_url; $("#a-cta").value = a.cta_label; $("#a-place").value = a.placement;
+      $("#a-start").value = a.starts_on; $("#a-end").value = a.ends_on; $("#a-active").checked = a.is_active;
+      $("#ad-title").textContent = `Editing: ${a.sponsor}`;
+      $("#ad-form").scrollIntoView({ behavior: "smooth", block: "center" });
+    } else if (b.dataset.adToggle) {
+      const a = find(b.dataset.adToggle);
+      const fd = new FormData();
+      Object.entries({ id: a.id, sponsor: a.sponsor, headline: a.headline, text: a.text, link_url: a.link_url, cta_label: a.cta_label,
+        placement: a.placement, starts_on: a.starts_on, ends_on: a.ends_on, is_active: a.is_active ? "0" : "1" }).forEach(([k, v]) => fd.append(k, v));
+      await api.post("/api/admin/ads/", fd);
+      loadAds();
+    } else if (b.dataset.adDel) {
+      if (!confirm("Delete this ad?")) return;
+      await api.del(`/api/admin/ads/${b.dataset.adDel}/`);
+      toast("Ad deleted");
+      loadAds();
+    }
+  } catch (err) { toast(err.message, "err"); }
 }
 
 /* ---------------------------------------------------------------- events */
@@ -309,6 +362,9 @@ function bind() {
     } catch (err) { toast(err.message, "err"); }
   });
   $("#ing-form").addEventListener("submit", saveIngredient);
+  $("#ad-form").addEventListener("submit", saveAd);
+  $("#ad-reset").addEventListener("click", resetAdForm);
+  $("#ad-list").addEventListener("click", onAdAction);
 }
 
 boot().catch((e) => toast(e.message, "err"));

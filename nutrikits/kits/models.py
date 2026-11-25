@@ -12,6 +12,14 @@ def recipe_image_path(instance, filename):
     return f"recipe_images/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()}"
 
 
+def ad_image_path(instance, filename):
+    return f"ad_images/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()}"
+
+
+def food_image_path(instance, filename):
+    return f"food_images/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()}"
+
+
 def recipe_video_path(instance, filename):
     return f"recipe_videos/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()}"
 
@@ -51,7 +59,7 @@ class Ingredient(models.Model):
     category = models.CharField(max_length=10, choices=CATEGORIES, default="veg")
     unit = models.CharField(max_length=3, choices=UNITS, default="g")
     price_per_unit_rwf = models.DecimalField(
-        max_digits=8, decimal_places=2, help_text="Price in RWF for ONE unit (1 g, 1 ml or 1 piece)."
+        max_digits=8, decimal_places=2, help_text="Estimated market price in RWF for ONE unit (1 g, 1 ml or 1 piece). Used only for budget estimates."
     )
     is_local = models.BooleanField(default=True, help_text="Traditionally Rwandan / locally grown")
 
@@ -124,25 +132,10 @@ class RecipeImage(models.Model):
         return f"Image {self.pk} of {self.recipe}"
 
 
-class DeliveryZone(models.Model):
-    name = models.CharField(max_length=60, unique=True)
-    fee_rwf = models.PositiveIntegerField()
-    eta_minutes = models.PositiveIntegerField(default=60)
-
-    class Meta:
-        ordering = ["fee_rwf", "name"]
-
-    def __str__(self):
-        return f"{self.name} ({self.fee_rwf} RWF)"
-
-
 class Profile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
     health_focuses = models.ManyToManyField(HealthFocus, blank=True, related_name="profiles")
     allergies = models.CharField(max_length=200, blank=True, help_text="Comma separated ingredient names to avoid")
-    delivery_zone = models.ForeignKey(DeliveryZone, null=True, blank=True, on_delete=models.SET_NULL)
-    phone = models.CharField(max_length=20, blank=True)
-    address_note = models.CharField(max_length=200, blank=True)
 
     def __str__(self):
         return f"Profile of {self.user}"
@@ -163,48 +156,115 @@ class PantryItem(models.Model):
         return f"{self.user}: {self.quantity}{self.ingredient.unit} {self.ingredient.name}"
 
 
-class Order(models.Model):
-    STATUSES = [
-        ("placed", "Placed"),
-        ("packing", "Packing"),
-        ("out", "Out for delivery"),
-        ("delivered", "Delivered"),
-        ("cancelled", "Cancelled"),
-    ]
-    PAYMENTS = [("momo", "MTN MoMo"), ("airtel", "Airtel Money"), ("cash", "Cash on delivery")]
+class Food(models.Model):
+    """A fruit, vegetable, grain, protein... with plain-language nutrition facts for the Learn section."""
 
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="orders")
-    recipe = models.ForeignKey(Recipe, null=True, on_delete=models.SET_NULL)
-    recipe_title = models.CharField(max_length=120)
-    servings = models.PositiveIntegerField(default=2)
-    zone = models.ForeignKey(DeliveryZone, null=True, on_delete=models.SET_NULL)
-    zone_name = models.CharField(max_length=60)
-    delivery_fee_rwf = models.PositiveIntegerField(default=0)
-    subtotal_rwf = models.PositiveIntegerField(default=0)
-    payment_method = models.CharField(max_length=10, choices=PAYMENTS, default="momo")
-    status = models.CharField(max_length=10, choices=STATUSES, default="placed")
-    created_at = models.DateTimeField(default=timezone.now)
+    KINDS = [
+        ("fruit", "Fruits"),
+        ("vegetable", "Vegetables"),
+        ("grain", "Grains & tubers"),
+        ("legume", "Beans & nuts"),
+        ("protein", "Meat, fish & eggs"),
+        ("dairy", "Dairy"),
+        ("other", "Other"),
+    ]
+
+    name = models.CharField(max_length=80, unique=True)
+    kinyarwanda_name = models.CharField(max_length=80, blank=True)
+    kind = models.CharField(max_length=10, choices=KINDS, default="vegetable")
+    emoji = models.CharField(max_length=8, default="🥗")
+    ingredient = models.OneToOneField(Ingredient, null=True, blank=True, on_delete=models.SET_NULL, related_name="food",
+                                      help_text="Link to the pantry ingredient so recipes can point to this page")
+    summary = models.CharField(max_length=200)
+    nutrients = models.CharField(max_length=240, blank=True, help_text="Key nutrients, comma separated")
+    benefits = models.TextField(blank=True, help_text="One benefit per line")
+    cautions = models.TextField(blank=True, help_text="One caution or danger per line (allergies, raw/undercooked risks, who should be careful)")
+    tips = models.TextField(blank=True, help_text="One tip per line (choosing, storing, cooking)")
+    photo = models.ImageField(upload_to=food_image_path, blank=True, null=True)
+    reviewed_by = models.CharField(max_length=120, blank=True, help_text="Name and title of the nutrition professional who checked this page. Empty = shown as a draft.")
+    is_published = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["kind", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Article(models.Model):
+    """A short guide (balanced plate, food safety, budget eating...)."""
+
+    title = models.CharField(max_length=120)
+    emoji = models.CharField(max_length=8, default="📖")
+    category = models.CharField(max_length=40, default="Basics")
+    summary = models.CharField(max_length=200)
+    body = models.TextField(help_text='One paragraph per line. Start a line with "- " for a bullet.')
+    reviewed_by = models.CharField(max_length=120, blank=True, help_text="Empty = shown as a draft.")
+    is_published = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["category", "title"]
+
+    def __str__(self):
+        return self.title
+
+
+class Advertisement(models.Model):
+    """A sponsored card. Shown as a labelled, native-looking card; never a popup."""
+
+    PLACEMENTS = [
+        ("both", "Everywhere (landing, meals, learn)"),
+        ("landing", "Landing page only"),
+        ("portal", "Meals list only"),
+        ("learn", "Learn pages only"),
+    ]
+
+    sponsor = models.CharField(max_length=60, help_text="Business name shown on the card")
+    headline = models.CharField(max_length=80)
+    text = models.CharField(max_length=160, blank=True)
+    image = models.ImageField(upload_to=ad_image_path, blank=True, null=True)
+    link_url = models.URLField(help_text="Where the ad leads (http or https)")
+    cta_label = models.CharField(max_length=24, default="Learn more")
+    placement = models.CharField(max_length=10, choices=PLACEMENTS, default="both")
+    is_active = models.BooleanField(default=True)
+    starts_on = models.DateField(null=True, blank=True)
+    ends_on = models.DateField(null=True, blank=True)
+    impressions = models.PositiveIntegerField(default=0, editable=False)
+    clicks = models.PositiveIntegerField(default=0, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]
 
+    def __str__(self):
+        return f"{self.sponsor}: {self.headline}"
+
     @property
-    def total_rwf(self):
-        return self.subtotal_rwf + self.delivery_fee_rwf
+    def ctr(self):
+        """Click-through rate in percent, for the advertiser report."""
+        return round(100 * self.clicks / self.impressions, 1) if self.impressions else 0.0
 
-    def __str__(self):
-        return f"Order #{self.pk} – {self.recipe_title}"
+    def is_live(self, today=None):
+        today = today or timezone.localdate()
+        return (
+            self.is_active
+            and (not self.starts_on or self.starts_on <= today)
+            and (not self.ends_on or self.ends_on >= today)
+        )
 
 
-class OrderItem(models.Model):
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
-    ingredient_name = models.CharField(max_length=80)
-    unit = models.CharField(max_length=3)
-    quantity = models.DecimalField(max_digits=8, decimal_places=2)
-    line_total_rwf = models.PositiveIntegerField()
+@receiver(post_delete, sender=Advertisement)
+def delete_ad_image(sender, instance, **kwargs):
+    if instance.image:
+        instance.image.delete(save=False)
 
-    def __str__(self):
-        return f"{self.quantity}{self.unit} {self.ingredient_name}"
+
+@receiver(post_delete, sender=Food)
+def delete_food_photo(sender, instance, **kwargs):
+    if instance.photo:
+        instance.photo.delete(save=False)
 
 
 @receiver(post_delete, sender=RecipeImage)

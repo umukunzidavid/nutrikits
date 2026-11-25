@@ -1,11 +1,11 @@
 from django.contrib import admin
 
 from .models import (
-    DeliveryZone,
+    Advertisement,
     HealthFocus,
     Ingredient,
-    Order,
-    OrderItem,
+    Article,
+    Food,
     PantryItem,
     Profile,
     Recipe,
@@ -46,24 +46,20 @@ class RecipeAdmin(admin.ModelAdmin):
     inlines = [RecipeIngredientInline, RecipeImageInline]
 
 
-@admin.register(DeliveryZone)
-class DeliveryZoneAdmin(admin.ModelAdmin):
-    list_display = ("name", "fee_rwf", "eta_minutes")
+@admin.register(Advertisement)
+class AdvertisementAdmin(admin.ModelAdmin):
+    list_display = ("sponsor", "headline", "placement", "is_active", "starts_on", "ends_on", "impressions", "clicks")
+    list_filter = ("placement", "is_active")
 
 
-class OrderItemInline(admin.TabularInline):
-    model = OrderItem
-    extra = 0
-    readonly_fields = ("ingredient_name", "unit", "quantity", "line_total_rwf")
+@admin.register(Food)
+class FoodAdmin(admin.ModelAdmin):
+    list_display = ("name", "kinyarwanda_name", "kind", "reviewed_by", "is_published")
+    list_filter = ("kind", "is_published")
+    search_fields = ("name", "kinyarwanda_name")
 
 
-@admin.register(Order)
-class OrderAdmin(admin.ModelAdmin):
-    list_display = ("id", "user", "recipe_title", "zone_name", "subtotal_rwf", "delivery_fee_rwf", "status", "created_at")
-    list_filter = ("status", "payment_method", "zone_name")
-    list_editable = ("status",)
-    inlines = [OrderItemInline]
-
-
-admin.site.register(Profile)
-admin.site.register(PantryItem)
+@admin.register(Article)
+class ArticleAdmin(admin.ModelAdmin):
+    list_display = ("title", "category", "reviewed_by", "is_published")
+    list_filter = ("category", "is_published")

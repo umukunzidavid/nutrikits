@@ -219,3 +219,22 @@ body.landing { background: var(--cream); overflow-x: hidden; }
   .sec { padding-top: 3.2rem; } .panel { margin-top: 3rem; border-radius: 22px; } .hero2-card { border-radius: 22px; } .cta-row .lbtn { width: 100%; } .price-list li { grid-template-columns: 1fr auto; } .pl-bar { display: none; }
   .chip-scroll { justify-content: flex-start; flex-wrap: nowrap; } .row-head { align-items: center; } .announce { font-size: .78rem; padding: .5rem 2rem; } .lfoot-in { grid-template-columns: 1fr; }
 }
+
+/* learn teaser + advertise page */
+.food-l .meal-body h4 small { font-weight: 500; color: var(--muted); }
+.food-l .fl { margin: .3rem 0 0; font-size: .8rem; line-height: 1.35; } .food-l .fl.warn { color: #7a5600; }
+.tone-fruit { background: linear-gradient(135deg, #ffe3d8, #ffd0c2); } .tone-vegetable { background: linear-gradient(135deg, #d9f5e3, #bdebd0); }
+.tone-grain { background: linear-gradient(135deg, #fff1c9, #fde29a); } .tone-legume { background: linear-gradient(135deg, #f1e0d0, #e2c7ae); }
+.tone-protein { background: linear-gradient(135deg, #ffd9e2, #ffc2d1); } .tone-dairy { background: linear-gradient(135deg, #e0efff, #c7e0fa); } .tone-other { background: linear-gradient(135deg, #ece6fb, #d9d0f5); }
+.adsteps { max-width: 760px; margin: 0 auto; padding-left: 1.4rem; display: grid; gap: .8rem; font-size: 1.02rem; }
+
+.ad-hero { background: linear-gradient(135deg, #14583a, #1f7a50); color: #fff; padding: 4.5rem 1.25rem 3.5rem; }
+.ad-hero-in { max-width: 820px; margin: 0 auto; }
+.ad-hero h1 { font-family: Fraunces, serif; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.1; margin: .4rem 0 1rem; color: #fff; }
+.ad-hero .hl { color: #ffe08a; } .ad-hero .eyebrow-l { color: #cfeedd; } .ad-hero .hero-lead { color: #e6f6ec; max-width: 60ch; }
+.ad-hero .lbtn.solid { background: #ffe08a; color: #3a2a00; } .ad-hero .lbtn.solid:hover { background: #fff0b8; }
+
+.ad-hero .contact-btn { background: transparent; border-color: rgba(255,255,255,.55); color: #fff; }
+.ad-hero .contact-btn:hover { background: rgba(255,255,255,.14); border-color: #fff; }
+.ad-hero .contact-btn.primary { background: #ffe08a; border-color: #ffe08a; color: #3a2a00; }
+.ad-hero .contact-addr { color: #d6efe0; }

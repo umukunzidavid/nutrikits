@@ -1,0 +1,18 @@
+<div class="ad-wrap">
+{% if ad %}
+  <aside class="ad-band reveal" aria-label="Sponsored">
+    <a class="ad-link" href="{% url 'ad_go' ad.id %}" target="_blank" rel="sponsored noopener">
+      {% if ad.image %}<img class="ad-img" src="{{ ad.image.url }}" alt="" loading="lazy">{% else %}<span class="ad-img ad-mark" aria-hidden="true">📣</span>{% endif %}
+      <span class="ad-copy"><span class="ad-tag">Sponsored · {{ ad.sponsor }}</span><b>{{ ad.headline }}</b>{% if ad.text %}<span>{{ ad.text }}</span>{% endif %}</span>
+      <span class="ad-cta">{{ ad.cta_label }} →</span>
+    </a>
+  </aside>
+{% else %}
+  <aside class="ad-band ad-empty reveal" aria-label="Advertising space">
+    <span class="ad-img ad-mark" aria-hidden="true">📣</span>
+    <span class="ad-copy"><span class="ad-tag">Advertise here</span><b>Reach Rwandan home cooks</b><span>Put your shop, farm or health service in front of people planning their meals.</span></span>
+    {% include "kits/_contact_links.html" %}
+  </aside>
+{% endif %}
+  <p class="ad-note">Sponsored content isn't medical advice or a recommendation from a doctor.</p>
+</div>

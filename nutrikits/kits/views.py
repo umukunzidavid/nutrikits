@@ -1,4 +1,6 @@
 import json
+import random
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from math import ceil
 
@@ -6,19 +8,20 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.forms import UserCreationForm
 from django.db import transaction
-from django.db.models import Max
-from django.http import JsonResponse
+from django.conf import settings
+from django.db.models import F, Max
+from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
 from .models import (
-    DeliveryZone,
+    Advertisement,
     HealthFocus,
     Ingredient,
-    Order,
-    OrderItem,
+    Article,
+    Food,
     PantryItem,
     Profile,
     Recipe,
@@ -82,7 +85,211 @@ def ingredient_to_dict(i):
     }
 
 
+# ---------------------------------------------------------------- learn (foods and guides)
+def food_to_dict(f, full=False):
+    lines = lambda t: [x.strip() for x in t.splitlines() if x.strip()]
+    d = {
+        "id": f.id, "name": f.name, "kinyarwanda_name": f.kinyarwanda_name, "kind": f.kind, "emoji": f.emoji,
+        "summary": f.summary, "photo": f.photo.url if f.photo else None, "reviewed_by": f.reviewed_by,
+        "nutrients": [x.strip() for x in f.nutrients.split(",") if x.strip()],
+        "in_recipes": f.ingredient.recipe_items.filter(recipe__is_published=True).count() if f.ingredient_id else 0,
+    }
+    if full:
+        d.update(benefits=lines(f.benefits), cautions=lines(f.cautions), tips=lines(f.tips))
+        if f.ingredient_id:
+            d["recipes"] = [
+                {"id": ri.recipe_id, "title": ri.recipe.title, "emoji": ri.recipe.emoji}
+                for ri in f.ingredient.recipe_items.filter(recipe__is_published=True).select_related("recipe")[:6]
+            ]
+    return d
+
+
+@api_login_required
+def api_foods(request):
+    foods = Food.objects.filter(is_published=True).select_related("ingredient")
+    kind = request.GET.get("kind")
+    if kind in dict(Food.KINDS):
+        foods = foods.filter(kind=kind)
+    q = request.GET.get("q", "").strip().lower()
+    out = []
+    for f in foods:
+        if q and not all(w in f"{f.name} {f.kinyarwanda_name} {f.summary} {f.nutrients}".lower() for w in q.split()):
+            continue
+        out.append(food_to_dict(f))
+    order = [k for k, _ in Food.KINDS]
+    out.sort(key=lambda d: (order.index(d["kind"]), d["name"]))
+    return JsonResponse({"foods": out})
+
+
+@api_login_required
+def api_food_detail(request, pk):
+    f = Food.objects.filter(pk=pk, is_published=True).select_related("ingredient").first()
+    if not f:
+        return JsonResponse({"error": "Not found"}, status=404)
+    return JsonResponse({"food": food_to_dict(f, full=True)})
+
+
+def article_to_dict(a, full=False):
+    d = {"id": a.id, "title": a.title, "emoji": a.emoji, "category": a.category, "summary": a.summary, "reviewed_by": a.reviewed_by}
+    if full:
+        d["body"] = a.body
+    return d
+
+
+@api_login_required
+def api_articles(request):
+    return JsonResponse({"articles": [article_to_dict(a) for a in Article.objects.filter(is_published=True)]})
+
+
+@api_login_required
+def api_article_detail(request, pk):
+    a = Article.objects.filter(pk=pk, is_published=True).first()
+    if not a:
+        return JsonResponse({"error": "Not found"}, status=404)
+    return JsonResponse({"article": article_to_dict(a, full=True)})
+
+
+def advertise(request):
+    """Public page for businesses that want to advertise."""
+    return render(request, "kits/advertise.html", {"ads_contact": ads_contact()})
+
+
+# ---------------------------------------------------------------- ads
+def live_ads(placement):
+    """Active ads for a placement, in a random order so sponsors rotate fairly."""
+    ads = [a for a in Advertisement.objects.filter(placement__in=[placement, "both"]) if a.is_live()]
+    random.shuffle(ads)
+    return ads
+
+
+def count_impressions(ads):
+    """Record that these ads were shown (counted when the page or feed is served)."""
+    ids = [a.id for a in ads]
+    if ids:
+        Advertisement.objects.filter(pk__in=ids).update(impressions=F("impressions") + 1)
+
+
+def ads_contact():
+    phone = settings.ADS_CONTACT_PHONE.strip()
+    return {
+        "email": settings.ADS_CONTACT_EMAIL.strip(),
+        "phone": phone,
+        "whatsapp": "".join(c for c in phone if c.isdigit()),  # wa.me needs digits only, with country code
+    }
+
+
+def ad_to_dict(a):
+    return {
+        "id": a.id,
+        "sponsor": a.sponsor,
+        "headline": a.headline,
+        "text": a.text,
+        "image": a.image.url if a.image else None,
+        "cta_label": a.cta_label,
+        "go": reverse("ad_go", args=[a.id]),
+    }
+
+
+def ad_go(request, pk):
+    """Count the click, then send the visitor on to the sponsor's site."""
+    ad = Advertisement.objects.filter(pk=pk).first()
+    if not ad or not ad.is_live() or not ad.link_url.lower().startswith(("http://", "https://")):
+        raise Http404
+    Advertisement.objects.filter(pk=pk).update(clicks=F("clicks") + 1)
+    return HttpResponseRedirect(ad.link_url)
+
+
+@api_login_required
+def api_ads(request):
+    placement = request.GET.get("placement")
+    placement = placement if placement in ("landing", "portal", "learn") else "portal"
+    shown = live_ads(placement)[:2]
+    count_impressions(shown)
+    return JsonResponse({"ads": [ad_to_dict(a) for a in shown], "contact": ads_contact()})
+
+
+def ad_admin_dict(a):
+    d = ad_to_dict(a)
+    d.update(
+        link_url=a.link_url, placement=a.placement, is_active=a.is_active, live=a.is_live(), clicks=a.clicks,
+        impressions=a.impressions, ctr=a.ctr,
+        starts_on=a.starts_on.isoformat() if a.starts_on else "", ends_on=a.ends_on.isoformat() if a.ends_on else "",
+    )
+    return d
+
+
+@api_staff_required
+@require_http_methods(["GET", "POST"])
+def api_admin_ads(request):
+    """GET: list. POST (multipart): create, or update when `id` is sent. `remove_image=1` clears the picture."""
+    if request.method == "POST":
+        f = request.POST
+        ad = Advertisement.objects.filter(pk=f.get("id")).first() if f.get("id") else Advertisement()
+        if ad is None:
+            return JsonResponse({"error": "Not found"}, status=404)
+        link = f.get("link_url", "").strip()
+        sponsor, headline = f.get("sponsor", "").strip(), f.get("headline", "").strip()
+        if not sponsor or not headline:
+            return JsonResponse({"error": "Sponsor and headline are required"}, status=400)
+        if not link.lower().startswith(("http://", "https://")):
+            return JsonResponse({"error": "The link must start with http:// or https://"}, status=400)
+        upload = request.FILES.get("image")
+        if upload:
+            error = check_image(upload)
+            if error:
+                return JsonResponse({"error": error}, status=400)
+        dates = {}
+        for key in ("starts_on", "ends_on"):
+            raw = f.get(key, "").strip()
+            try:
+                dates[key] = date.fromisoformat(raw) if raw else None
+            except ValueError:
+                return JsonResponse({"error": "Dates must look like 2026-12-31"}, status=400)
+        if dates["starts_on"] and dates["ends_on"] and dates["ends_on"] < dates["starts_on"]:
+            return JsonResponse({"error": "The end date is before the start date"}, status=400)
+        ad.sponsor, ad.headline, ad.link_url = sponsor[:60], headline[:80], link
+        ad.text = f.get("text", "").strip()[:160]
+        ad.cta_label = (f.get("cta_label", "").strip() or "Learn more")[:24]
+        ad.placement = f.get("placement") if f.get("placement") in dict(Advertisement.PLACEMENTS) else "both"
+        ad.is_active = f.get("is_active", "1") not in ("0", "false", "")
+        ad.starts_on, ad.ends_on = dates["starts_on"], dates["ends_on"]
+        if upload:
+            if ad.image:
+                ad.image.delete(save=False)
+            ad.image = upload
+        elif f.get("remove_image") and ad.image:
+            ad.image.delete(save=False)
+            ad.image = None
+        ad.save()
+        return JsonResponse({"ad": ad_admin_dict(ad)}, status=201)
+    return JsonResponse({"ads": [ad_admin_dict(a) for a in Advertisement.objects.all()], "contact": ads_contact()})
+
+
+@api_staff_required
+@require_http_methods(["DELETE"])
+def api_admin_ad_detail(request, pk):
+    ad = Advertisement.objects.filter(pk=pk).first()
+    if not ad:
+        return JsonResponse({"error": "Not found"}, status=404)
+    ad.delete()
+    return JsonResponse({"ok": True})
+
+
 # ---------------------------------------------------------------- pages
+def learn_foods(limit=10):
+    """Foods for the landing teaser: a spread of kinds, each with one benefit and one caution."""
+    first = lambda t: next((x.strip() for x in t.splitlines() if x.strip()), "")
+    picked, seen = [], {}
+    order = [k for k, _ in Food.KINDS]
+    for f in sorted(Food.objects.filter(is_published=True), key=lambda x: (order.index(x.kind), x.name)):
+        if seen.get(f.kind, 0) >= 2:
+            continue
+        seen[f.kind] = seen.get(f.kind, 0) + 1
+        picked.append({"name": f.name, "kiny": f.kinyarwanda_name, "kind": f.kind, "emoji": f.emoji, "summary": f.summary,
+                       "good": first(f.benefits), "care": first(f.cautions)})
+    return picked[:limit]
+
+
 def landing(request):
     """Public marketing page. Meals, costs and counts come straight from the database."""
     recipes = list(
@@ -155,10 +362,15 @@ def landing(request):
     public = [{k: v for k, v in c.items() if not k.startswith("_")} for c in cards]
     cta_url = reverse("portal") if request.user.is_authenticated else reverse("register")
 
+    shown = live_ads("landing")[:1]
+    count_impressions(shown)
     return render(
         request,
         "kits/landing.html",
         {
+            "ads": shown,
+            "learn_foods": learn_foods(),
+            "ads_contact": ads_contact(),
             "groups": groups,
             "cheapest": cheapest,
             "example": example,
@@ -169,7 +381,7 @@ def landing(request):
                 "meals": len(cards),
                 "ingredients": Ingredient.objects.count(),
                 "focuses": len(focuses),
-                "zones": DeliveryZone.objects.count(),
+                "quick": sum(1 for c in cards if c["prep"] <= 30),
             },
             "landing_data": {
                 "cta_url": cta_url,
@@ -230,14 +442,10 @@ def api_meta(request):
                 {"id": f.id, "slug": f.slug, "name": f.name, "icon": f.icon, "description": f.description}
                 for f in HealthFocus.objects.all()
             ],
-            "zones": [
-                {"id": z.id, "name": z.name, "fee_rwf": z.fee_rwf, "eta_minutes": z.eta_minutes}
-                for z in DeliveryZone.objects.all()
-            ],
             "meal_types": [{"value": v, "label": l} for v, l in Recipe.MEAL_TYPES],
             "categories": [{"value": v, "label": l} for v, l in Ingredient.CATEGORIES],
             "units": [{"value": v, "label": l} for v, l in Ingredient.UNITS],
-            "payments": [{"value": v, "label": l} for v, l in Order.PAYMENTS],
+            "food_kinds": [{"value": v, "label": l} for v, l in Food.KINDS],
             "user": {"username": request.user.username, "is_staff": request.user.is_staff},
         }
     )
@@ -249,23 +457,79 @@ def api_ingredients(request):
 
 
 # ---------------------------------------------------------------- recipes (user)
+def num(request, key, cast=float):
+    """Read a numeric query parameter; ignore junk instead of failing."""
+    try:
+        return cast(request.GET.get(key, ""))
+    except (TypeError, ValueError):
+        return None
+
+
+SORTS = {
+    "match": lambda r: (-r["match_percent"], r["missing_cost_rwf"]),
+    "cost": lambda r: (r["missing_cost_rwf"], -r["match_percent"]),
+    "savings": lambda r: (-r["savings_rwf"], r["missing_cost_rwf"]),
+    "total": lambda r: (r["full_cost_rwf"], r["title"]),
+    "prep": lambda r: (r["prep_minutes"], r["title"]),
+    "calories": lambda r: (r["calories_per_serving"], r["title"]),
+    "newest": lambda r: -r["id"],
+    "title": lambda r: r["title"].lower(),
+}
+
+
 @api_login_required
 def api_recipes(request):
+    """
+    Filters (all optional, combinable): focus, meal, q (title / description / ingredient / Kinyarwanda name),
+    max_cost (RWF still to buy), max_prep, max_kcal, min_match (%), max_missing, pantry=1 (uses something you own),
+    uses (ingredient ids that must all be in the meal), cat (ingredient category), video=1.
+    """
     focus = [s for s in request.GET.get("focus", "").split(",") if s]
     meal = request.GET.get("meal") or None
     q = request.GET.get("q", "").strip().lower()
     pantry = pantry_map(request.user)
     recipes = visible_recipes(request.user, focus, meal)
-    data = [recipe_to_dict(r, pantry) for r in recipes]
-    if q:
-        data = [r for r in data if q in r["title"].lower() or q in r["description"].lower()]
-    sort = request.GET.get("sort", "match")
-    if sort == "match":
-        data.sort(key=lambda r: (-r["match_percent"], r["missing_cost_rwf"]))
-    elif sort == "cost":
-        data.sort(key=lambda r: r["missing_cost_rwf"])
-    elif sort == "calories":
-        data.sort(key=lambda r: r["calories_per_serving"])
+
+    uses = set()
+    for part in request.GET.get("uses", "").split(","):
+        if part.strip().isdigit():
+            uses.add(int(part))
+    cat = request.GET.get("cat", "")
+    max_cost, max_prep, max_kcal = num(request, "max_cost"), num(request, "max_prep"), num(request, "max_kcal")
+    min_match, max_missing = num(request, "min_match"), num(request, "max_missing", int)
+
+    data = []
+    for r in recipes:
+        ing_ids = {i.ingredient_id for i in r.items.all()}
+        if uses and not uses <= ing_ids:
+            continue
+        if cat and not any(i.ingredient.category == cat for i in r.items.all()):
+            continue
+        if q:
+            hay = " ".join(
+                [r.title, r.description]
+                + [f"{i.ingredient.name} {i.ingredient.kinyarwanda_name}" for i in r.items.all()]
+                + [f.name for f in r.health_focuses.all()]
+            ).lower()
+            if not all(word in hay for word in q.split()):
+                continue
+        d = recipe_to_dict(r, pantry)
+        if max_cost is not None and d["missing_cost_rwf"] > max_cost:
+            continue
+        if max_prep is not None and d["prep_minutes"] > max_prep:
+            continue
+        if max_kcal is not None and d["calories_per_serving"] > max_kcal:
+            continue
+        if min_match is not None and d["match_percent"] < min_match:
+            continue
+        if max_missing is not None and d["missing_count"] > max_missing:
+            continue
+        if request.GET.get("pantry") == "1" and d["pantry_hits"] == 0:
+            continue
+        if request.GET.get("video") == "1" and not d["video"]:
+            continue
+        data.append(d)
+    data.sort(key=SORTS.get(request.GET.get("sort", "match"), SORTS["match"]))
     return JsonResponse({"recipes": data})
 
 
@@ -322,92 +586,14 @@ def api_profile(request):
     if request.method == "POST":
         data = body(request)
         profile.allergies = str(data.get("allergies", ""))[:200]
-        profile.phone = str(data.get("phone", ""))[:20]
-        profile.address_note = str(data.get("address_note", ""))[:200]
-        zone_id = data.get("delivery_zone")
-        profile.delivery_zone = DeliveryZone.objects.filter(pk=zone_id).first() if zone_id else None
         profile.save()
         profile.health_focuses.set(HealthFocus.objects.filter(slug__in=data.get("focuses", [])))
     return JsonResponse(
         {
             "focuses": [f.slug for f in profile.health_focuses.all()],
             "allergies": profile.allergies,
-            "phone": profile.phone,
-            "address_note": profile.address_note,
-            "delivery_zone": profile.delivery_zone_id,
         }
     )
-
-
-# ---------------------------------------------------------------- orders
-@api_login_required
-@require_http_methods(["GET", "POST"])
-def api_orders(request):
-    if request.method == "POST":
-        data = body(request)
-        try:
-            recipe = Recipe.objects.prefetch_related("items__ingredient").get(pk=data.get("recipe_id"), is_published=True)
-            zone = DeliveryZone.objects.get(pk=data.get("zone_id"))
-        except (Recipe.DoesNotExist, DeliveryZone.DoesNotExist, ValueError, TypeError):
-            return JsonResponse({"error": "Choose a recipe and a delivery zone"}, status=400)
-        servings = max(1, min(int(data.get("servings") or recipe.base_servings), 20))
-        payment = data.get("payment_method", "momo")
-        if payment not in dict(Order.PAYMENTS):
-            payment = "momo"
-
-        gap = build_gap(recipe, pantry_map(request.user), servings)
-        to_buy = [l for l in gap["lines"] if l["missing"] > 0]
-        if not to_buy:
-            return JsonResponse({"error": "You already have everything for this meal. Nothing to buy!"}, status=400)
-
-        with transaction.atomic():
-            order = Order.objects.create(
-                user=request.user,
-                recipe=recipe,
-                recipe_title=recipe.title,
-                servings=servings,
-                zone=zone,
-                zone_name=zone.name,
-                delivery_fee_rwf=zone.fee_rwf,
-                subtotal_rwf=gap["missing_cost_rwf"],
-                payment_method=payment,
-            )
-            OrderItem.objects.bulk_create(
-                [
-                    OrderItem(
-                        order=order,
-                        ingredient_name=l["name"],
-                        unit=l["unit"],
-                        quantity=Decimal(str(l["missing"])),
-                        line_total_rwf=l["cost_rwf"],
-                    )
-                    for l in to_buy
-                ]
-            )
-        return JsonResponse({"order": order_to_dict(order)}, status=201)
-
-    orders = Order.objects.filter(user=request.user).prefetch_related("items")[:30]
-    return JsonResponse({"orders": [order_to_dict(o) for o in orders]})
-
-
-def order_to_dict(o):
-    return {
-        "id": o.id,
-        "recipe_title": o.recipe_title,
-        "servings": o.servings,
-        "zone_name": o.zone_name,
-        "delivery_fee_rwf": o.delivery_fee_rwf,
-        "subtotal_rwf": o.subtotal_rwf,
-        "total_rwf": o.total_rwf,
-        "payment_method": o.get_payment_method_display(),
-        "status": o.status,
-        "status_label": o.get_status_display(),
-        "created_at": o.created_at.isoformat(),
-        "items": [
-            {"name": i.ingredient_name, "unit": i.unit, "quantity": float(i.quantity), "line_total_rwf": i.line_total_rwf}
-            for i in o.items.all()
-        ],
-    }
 
 
 # ---------------------------------------------------------------- admin dashboard API
@@ -630,34 +816,19 @@ def api_admin_ingredients(request):
 
 
 @api_staff_required
-def api_admin_orders(request):
-    if request.method == "POST":
-        data = body(request)
-        order = Order.objects.filter(pk=data.get("id")).first()
-        if order and data.get("status") in dict(Order.STATUSES):
-            order.status = data["status"]
-            order.save()
-    orders = Order.objects.select_related("user").prefetch_related("items")[:50]
-    out = []
-    for o in orders:
-        d = order_to_dict(o)
-        d["customer"] = o.user.username
-        out.append(d)
-    return JsonResponse({"orders": out, "statuses": [{"value": v, "label": l} for v, l in Order.STATUSES]})
-
-
-@api_staff_required
 def api_admin_stats(request):
-    from django.db.models import Count, Sum
+    from django.db.models import Sum
 
-    delivered = Order.objects.exclude(status="cancelled")
+    ads = Advertisement.objects.aggregate(i=Sum("impressions"), c=Sum("clicks"))
     return JsonResponse(
         {
             "recipes": Recipe.objects.count(),
             "published": Recipe.objects.filter(is_published=True).count(),
             "ingredients": Ingredient.objects.count(),
-            "orders": delivered.count(),
-            "revenue_rwf": sum(o.total_rwf for o in delivered),
+            "foods": Food.objects.count(),
+            "guides": Article.objects.count(),
             "users": Profile.objects.count(),
+            "ad_impressions": ads["i"] or 0,
+            "ad_clicks": ads["c"] or 0,
         }
     )
