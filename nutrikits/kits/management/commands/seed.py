@@ -3,8 +3,8 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
-from kits.knowledge import FOODS, GUIDES
-from kits.knowledge import FOODS, GUIDES
+from kits.knowledge import FOCUS_RW, FOOD_SUMMARY_RW, FOODS, GUIDE_RW, GUIDES
+from kits.knowledge import FOCUS_RW, FOOD_SUMMARY_RW, FOODS, GUIDE_RW, GUIDES
 from kits.models import (
     Article,
     Food,
@@ -171,9 +171,18 @@ RECIPES = [
 class Command(BaseCommand):
     help = "Seed NutriKits Rwanda with Rwandan ingredients, health focuses and sample recipes."
 
+    def add_arguments(self, parser):
+        parser.add_argument("--demo-users", action="store_true",
+                            help="Create the demo and admin test accounts (always on when DEBUG is on, off in production).")
+
     def handle(self, *args, **opts):
+        from django.conf import settings
+        make_users = opts.get("demo_users") or settings.DEBUG
         for name, slug, icon, desc in FOCUSES:
-            HealthFocus.objects.update_or_create(slug=slug, defaults={"name": name, "icon": icon, "description": desc})
+            rw_name, rw_desc = FOCUS_RW.get(slug, ("", ""))
+            HealthFocus.objects.update_or_create(
+                slug=slug, defaults={"name": name, "icon": icon, "description": desc, "name_rw": rw_name, "description_rw": rw_desc}
+            )
 
         for name, kiny, cat, unit, price, local in INGREDIENTS:
             Ingredient.objects.update_or_create(
@@ -209,24 +218,35 @@ class Command(BaseCommand):
         for title, emoji, category, summary, body in GUIDES:
             Article.objects.get_or_create(title=title, defaults=dict(emoji=emoji, category=category, summary=summary, body=body))
 
-        User = get_user_model()
-        admin, created = User.objects.get_or_create(username="admin", defaults={"is_staff": True, "is_superuser": True})
-        if created:
-            admin.set_password("admin12345")
-            admin.save()
-        Profile.objects.get_or_create(user=admin)
+        # Kinyarwanda starter text: only fills fields that are still empty, so reviewed translations are never overwritten.
+        for f in Food.objects.filter(summary_rw=""):
+            if f.name in FOOD_SUMMARY_RW:
+                f.summary_rw = FOOD_SUMMARY_RW[f.name]
+                f.save(update_fields=["summary_rw"])
+        for a in Article.objects.filter(title_rw=""):
+            if a.title in GUIDE_RW:
+                a.title_rw, a.summary_rw = GUIDE_RW[a.title]
+                a.save(update_fields=["title_rw", "summary_rw"])
 
-        demo, created = User.objects.get_or_create(username="demo")
-        if created:
-            demo.set_password("demo12345")
-            demo.save()
-        profile, _ = Profile.objects.get_or_create(user=demo)
-        profile.health_focuses.set(HealthFocus.objects.filter(slug__in=["diabetes"]))
-        for n, q in [("Sweet potato", 500), ("Onion", 100), ("Salt", 50), ("Cooking oil", 200), ("Tomato", 150)]:
-            PantryItem.objects.update_or_create(user=demo, ingredient=Ingredient.objects.get(name=n), defaults={"quantity": Decimal(q)})
+        if make_users:
+            User = get_user_model()
+            admin, created = User.objects.get_or_create(username="admin", defaults={"is_staff": True, "is_superuser": True})
+            if created:
+                admin.set_password("admin12345")
+                admin.save()
+            Profile.objects.get_or_create(user=admin)
+
+            demo, created = User.objects.get_or_create(username="demo")
+            if created:
+                demo.set_password("demo12345")
+                demo.save()
+            profile, _ = Profile.objects.get_or_create(user=demo)
+            profile.health_focuses.set(HealthFocus.objects.filter(slug__in=["diabetes"]))
+            for n, q in [("Sweet potato", 500), ("Onion", 100), ("Salt", 50), ("Cooking oil", 200), ("Tomato", 150)]:
+                PantryItem.objects.update_or_create(user=demo, ingredient=Ingredient.objects.get(name=n), defaults={"quantity": Decimal(q)})
 
         self.stdout.write(self.style.SUCCESS(
             f"Seeded {HealthFocus.objects.count()} focuses, {Ingredient.objects.count()} ingredients, "
             f"{Recipe.objects.count()} recipes, {Food.objects.count()} foods, {Article.objects.count()} guides. "
-            "Logins -> admin/admin12345 (staff), demo/demo12345 (customer)."
+            + ("Test logins -> admin/admin12345, demo/demo12345 (development only)." if make_users else "No test accounts created. Use: python manage.py createsuperuser")
         ))

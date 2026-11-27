@@ -24,7 +24,13 @@ Open http://127.0.0.1:8000
 | Customer | `demo` | `demo12345` | `/app/` (user portal; `/` is the public landing page) |
 | Admin | `admin` | `admin12345` | `/dashboard/` (publishing) and `/admin/` (Django admin) |
 
-Change these passwords before any real deployment.
+These test accounts exist **only in development** (`DEBUG` on). On a real server they are not created and not shown. Create your own admin with `python manage.py createsuperuser`.
+
+## Going live / putting the code on GitHub
+
+* Never commit secrets. Set these environment variables on the server instead: `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY=<long random string>`, `DJANGO_ALLOWED_HOSTS=yourdomain.rw`, and `DJANGO_CSRF_ORIGINS=https://yourdomain.rw`. With `DJANGO_DEBUG=0` the site refuses to start without a secret key, forces HTTPS and uses secure cookies.
+* Do not run `seed --demo-users` on a live site, and never upload `db.sqlite3` (it holds users and password hashes). The included `.gitignore` already excludes it.
+* Run `python manage.py check --deploy` before launch.
 
 ## Features
 
@@ -80,14 +86,25 @@ kits/views.py            pages + JSON API (user and staff endpoints)
 kits/templates/kits/     base, login, register, portal, dashboard
 kits/static/kits/        css/{app,landing}.css · js/{api,ui,carousel,landing,portal,dashboard}.js
 kits/management/commands/seed.py
-kits/tests.py            65 tests (python manage.py test)
+kits/tests.py            70 tests (python manage.py test)
 ```
 
 ## Notes
 - Upgrading an existing copy: run `python manage.py migrate`. This removes the old delivery zones, orders and payment records.
 - Fonts (Fraunces, Inter) load from Google Fonts, so you need internet for the exact look. Offline, the browser uses fallback fonts.
-- Tests: `python manage.py test` (65 tests).
+- Tests: `python manage.py test` (70 tests).
 - Nothing is sold and there is no payment or delivery. Ingredient prices are rough estimates used only for budget filters.
 - Ingredient prices are illustrative seed data; edit them in the dashboard.
 - Recipes and health notes are sample content, not medical advice. Have them reviewed by a qualified clinician or dietitian before launch.
-- Production: set `DEBUG=False`, provide a private `DJANGO_SECRET_KEY` environment variable, configure `ALLOWED_HOSTS`, and move to PostgreSQL if needed (only `DATABASES` changes).
+- Production: set `DEBUG=False`, a real `SECRET_KEY`, `ALLOWED_HOSTS`, and move to PostgreSQL if needed (only `DATABASES` changes).
+
+
+## Kinyarwanda and dark mode
+
+* **EN / RW switch** and a **🌙/☀️ theme switch** appear on every page. The choice is remembered (cookie `nk_lang`, localStorage `nk_theme`). First visit follows the browser language (Kinyarwanda if the browser asks for it) and the device dark/light setting.
+* **Interface text** is translated by `kits/static/kits/js/lang/rw.js` (a plain dictionary). Anything missing stays in English. Add or fix lines there; nothing else changes.
+* **Content** (recipes, foods, guides, health focuses) has optional `*_rw` fields. Staff add them in the Django admin, or in the dashboard recipe form under "Kinyarwanda version". Empty fields fall back to English, and the page shows a small "not translated yet" note.
+* Starter Kinyarwanda is included for health-focus names, all food summaries and guide titles. Food benefits, cautions and guide bodies are still English.
+* **Important:** all Kinyarwanda here was drafted by an AI and is NOT reviewed. Have a native speaker and a nutrition professional check it before launch, especially health wording.
+* Dark mode lives in `kits/static/kits/css/dark.css` (deep green-grey, not pure black). Change the colours at the top of that file.
+* After pulling these changes run: `python manage.py migrate` then `python manage.py seed`.

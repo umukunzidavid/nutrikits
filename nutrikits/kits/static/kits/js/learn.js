@@ -37,6 +37,7 @@ export function foodModalHTML(f, kinds, backRecipe) {
       ${backRecipe ? `<button class="btn small ghost" data-back="${backRecipe}">← Back to the meal</button>` : ""}
       <h2>${esc(f.emoji)} ${esc(f.name)}</h2>
       <p class="muted" style="margin:0">${f.kinyarwanda_name ? `<b>${esc(f.kinyarwanda_name)}</b> · ` : ""}${esc(kind)}</p>
+      ${f.untranslated ? `<p class="untr-note">This page isn't translated into Kinyarwanda yet. Showing English.</p>` : ""}
       <p>${esc(f.summary)}</p>
       ${f.nutrients.length ? `<div class="mchips">${f.nutrients.map((n) => `<span class="pill">${esc(n)}</span>`).join("")}</div>` : ""}
       ${f.benefits?.length ? `<h3 class="sech">✅ Benefits</h3>${list(f.benefits, "good")}` : ""}
@@ -65,6 +66,7 @@ export function renderBody(text) {
 export function articleModalHTML(a) {
   return `<div class="mhead tone-other food-head"><span class="big-emoji" aria-hidden="true">${esc(a.emoji)}</span></div>
     <div class="mbody"><span class="ad-tag">${esc(a.category)}</span><h2>${esc(a.title)}</h2>
+      ${a.untranslated ? `<p class="untr-note">This page isn't translated into Kinyarwanda yet. Showing English.</p>` : ""}
       <p class="muted" style="margin:0 0 .6rem">${esc(a.summary)}</p>
       ${renderBody(a.body)}
       <p class="notice" style="margin:1rem 0 .4rem">⚕️ General information, not medical advice. Follow your own clinician's plan.</p>

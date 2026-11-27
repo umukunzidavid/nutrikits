@@ -1,0 +1,7 @@
+<div class="prefs" role="group" aria-label="Language and theme" data-notr>
+  <div class="lang-sw" role="group" aria-label="Language">
+    <button type="button" data-lang="en" class="{% if lang != 'rw' %}on{% endif %}" aria-pressed="{% if lang != 'rw' %}true{% else %}false{% endif %}" title="English">EN</button>
+    <button type="button" data-lang="rw" class="{% if lang == 'rw' %}on{% endif %}" aria-pressed="{% if lang == 'rw' %}true{% else %}false{% endif %}" title="Ikinyarwanda">RW</button>
+  </div>
+  <button type="button" class="theme-btn" data-theme-toggle aria-label="{% if lang == 'rw' %}Hindura amabara (umwijima/umucyo){% else %}Switch dark / light theme{% endif %}" title="{% if lang == 'rw' %}Hindura amabara{% else %}Dark / light{% endif %}"><span class="ic-moon" aria-hidden="true">🌙</span><span class="ic-sun" aria-hidden="true">☀️</span></button>
+</div>

@@ -1,0 +1,108 @@
+/* NutriKits Rwanda: dark theme. A deep green-grey, never pure black, with softened accents.
+   Applied when <html data-theme="dark">. The first visit follows the device setting; the toggle remembers the choice. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141b17; --cream: #1a231e; --card: #1e2823;
+  --ink: #e6ece8; --muted: #9baba3; --line: #2e3b34;
+  --green: #4fbf86; --green-dark: #2f9a63; --g1: #2a8a59; --g2: #35a56d; --g3: #4fbf86;
+  --green-soft: #1f3a2d; --mint: #1f3a2d;
+  --pink: #3c2634; --yellow: #3b3418; --blue: #1f3045; --peach: #3d2d1e;
+  --yellow-d: #f0cf6a; --blue-d: #8fc1f2; --pink-d: #f09acb; --peach-d: #f5b57b;
+  --red: #e0685a;
+  --shadow: 0 2px 12px rgba(0, 0, 0, .35); --lift: 0 18px 36px rgba(0, 0, 0, .5);
+}
+html[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
+html[data-theme="dark"] a { color: #7fd6a5; }
+html[data-theme="dark"] em { color: #7fd6a5; }
+html[data-theme="dark"] code { background: var(--green-soft); color: var(--ink); }
+
+/* inputs and buttons */
+html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background: #18211c; border-color: #3a4a41; color: var(--ink); }
+html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: #7d8d85; }
+html[data-theme="dark"] .btn, html[data-theme="dark"] .car-btn, html[data-theme="dark"] .contact-btn { border-color: #3a4a41; color: var(--ink); }
+html[data-theme="dark"] .btn:hover { background: var(--green-soft); }
+html[data-theme="dark"] .btn.primary, html[data-theme="dark"] .contact-btn.primary { background: var(--g1); border-color: var(--g1); color: #fff; }
+html[data-theme="dark"] .btn.primary:hover { background: var(--g2); }
+html[data-theme="dark"] .lbtn { color: var(--ink); border-color: #3a4a41; }
+html[data-theme="dark"] .lbtn.solid { background: var(--g1); border-color: var(--g1); }
+html[data-theme="dark"] .tabs button { color: #c4d0c9; }
+html[data-theme="dark"] .tabs button:hover { background: var(--green-soft); }
+html[data-theme="dark"] .tabs button.active { background: var(--g1); color: #fff; }
+html[data-theme="dark"] .chip.on, html[data-theme="dark"] .fchip.on, html[data-theme="dark"] .seg button.on, html[data-theme="dark"] .checks label.check:has(input:checked) { background: var(--g1); border-color: var(--g1); color: #fff; }
+html[data-theme="dark"] .chip, html[data-theme="dark"] .seg button, html[data-theme="dark"] .fchip { color: var(--ink); }
+
+/* bars, panels */
+html[data-theme="dark"] .topbar, html[data-theme="dark"] .lnav { background: color-mix(in srgb, #141b17 92%, transparent); border-color: var(--line); }
+html[data-theme="dark"] .lmenu { background: var(--card); }
+html[data-theme="dark"] .lbrand, html[data-theme="dark"] .brand { color: var(--ink); }
+html[data-theme="dark"] .toast { background: #2b3a32; color: #fff; border: 1px solid #3a4a41; }
+html[data-theme="dark"] .modal-card { background: var(--card); color: var(--ink); }
+html[data-theme="dark"] .modal, html[data-theme="dark"] .backdrop { background: rgba(5, 9, 7, .72); }
+html[data-theme="dark"] .acc-item, html[data-theme="dark"] .faq, html[data-theme="dark"] .card-l, html[data-theme="dark"] .cmp { background: var(--card); }
+html[data-theme="dark"] .sdots i.on { background: #fff; }
+html[data-theme="dark"] .ph { border-color: #1e2823; }
+html[data-theme="dark"] .gallery { background: linear-gradient(180deg, var(--mint), var(--card)); }
+html[data-theme="dark"] .adcard, html[data-theme="dark"] .ad-band { background: linear-gradient(135deg, #1d2620, #222d26); border-color: #3a4a41; }
+html[data-theme="dark"] .ad-cta { background: var(--green-soft); color: #9be6bd; }
+html[data-theme="dark"] .empty { background: var(--card); }
+html[data-theme="dark"] .sc { background: #2a2615; border-color: #4a4220; }
+html[data-theme="dark"] .badge { background: var(--card); border-color: #3a4a41; }
+html[data-theme="dark"] .ticker { background: #0f1f17; }
+html[data-theme="dark"] .lfoot { background: #101712; }
+
+/* print stays light */
+@media print { html[data-theme="dark"] { color-scheme: light; --bg: #fff; --card: #fff; --ink: #1d2a22; --muted: #62706a; --line: #ddd; } html[data-theme="dark"] body { background: #fff; color: #1d2a22; } }
+
+/* language and theme switch */
+.prefs { display: inline-flex; align-items: center; gap: .4rem; }
+.lang-sw { display: inline-flex; border: 1.5px solid var(--line); border-radius: 99px; overflow: hidden; background: var(--card); }
+.lang-sw button { border: 0; background: transparent; font: inherit; font-size: .78rem; font-weight: 700; letter-spacing: .03em; padding: .32rem .6rem; cursor: pointer; color: var(--muted); }
+.lang-sw button.on { background: var(--green-dark); color: #fff; }
+.lang-sw button:not(.on):hover { background: var(--green-soft); color: var(--ink); }
+.theme-btn { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); cursor: pointer; font-size: 1rem; line-height: 1; display: grid; place-items: center; transition: transform .15s; }
+.theme-btn:hover { transform: rotate(-12deg) scale(1.06); }
+.theme-btn .ic-sun { display: none; }
+html[data-theme="dark"] .theme-btn .ic-sun { display: inline; } html[data-theme="dark"] .theme-btn .ic-moon { display: none; }
+html[data-theme="dark"] .lang-sw button.on { background: var(--g1); }
+.lprefs { margin-left: .6rem; } .auth-prefs { position: fixed; top: .8rem; right: .8rem; z-index: 40; background: color-mix(in srgb, var(--card) 88%, transparent); padding: .3rem; border-radius: 99px; backdrop-filter: blur(6px); box-shadow: var(--shadow); }
+.rw-box { border: 1.5px dashed var(--line); border-radius: 14px; padding: .6rem .9rem; } .rw-box summary { cursor: pointer; font-weight: 600; } .rw-box label { display: block; margin-top: .6rem; }
+.untr-note { background: var(--yellow); color: var(--ink); border-radius: 12px; padding: .5rem .8rem; font-size: .85rem; margin: .5rem 0; }
+@media (max-width: 860px) { .lprefs { margin-left: auto; margin-right: .5rem; } .user .prefs { order: -1; } }
+
+/* remaining light surfaces */
+html[data-theme="dark"] .mock-bar, html[data-theme="dark"] .pm-bar, html[data-theme="dark"] .bar { background: #2a3731; }
+html[data-theme="dark"] .pl-bar { background: #3a3620; }
+html[data-theme="dark"] .rtime, html[data-theme="dark"] .meal-time { background: rgba(20, 27, 23, .86); color: var(--ink); }
+html[data-theme="dark"] .c-pink { background: #2c2029; border-color: #4a3043; }
+html[data-theme="dark"] .c-green { background: #1c2f25; border-color: #2d4c3b; }
+html[data-theme="dark"] .c-yellow { background: #2d2915; border-color: #4a4220; }
+html[data-theme="dark"] .c-blue { background: #1a2736; border-color: #2c4560; }
+html[data-theme="dark"] .safety2, html[data-theme="dark"] .notice { background: #2a2614; border-color: #4a4220; color: var(--ink); }
+html[data-theme="dark"] .notice { border-left-color: #d9b43a; }
+html[data-theme="dark"] .warn-l, html[data-theme="dark"] .notice.red { background: #331f1d; border-color: #5a312c; color: var(--ink); }
+html[data-theme="dark"] .pill.warn { background: #3b3418; color: #f0cf6a; }
+html[data-theme="dark"] .pill.bad { background: #3a2220; color: #f09a8f; }
+html[data-theme="dark"] .pill.blue { background: #1f3045; color: #8fc1f2; }
+html[data-theme="dark"] .pill { color: #9be6bd; }
+html[data-theme="dark"] .rev { background: #3b3418; color: #f0cf6a; } html[data-theme="dark"] .rev.ok { background: #1f3a2d; color: #9be6bd; }
+html[data-theme="dark"] .pe.c-veg { background: #1f3a2d; } html[data-theme="dark"] .pe.c-pantry { background: #35302a; }
+html[data-theme="dark"] .pe.c-grain { background: #3b3418; } html[data-theme="dark"] .pe.c-fruit { background: #3c2634; }
+html[data-theme="dark"] .modal-card li { color: var(--ink); }
+html[data-theme="dark"] .tone-breakfast, html[data-theme="dark"] .tone-lunch, html[data-theme="dark"] .tone-dinner, html[data-theme="dark"] .tone-snack { color: var(--ink); }
+html[data-theme="dark"] .info-list li { background: #1c2f25; color: var(--ink); }
+html[data-theme="dark"] .info-list.warn li, html[data-theme="dark"] .info-list.caution li { background: #2d2915; }
+html[data-theme="dark"] .info-list.tip li { background: #1a2736; }
+html[data-theme="dark"] .c-protein { background: #3a2422; } html[data-theme="dark"] .c-veg { background: #1f3a2d; }
+@media (max-width: 560px) {
+  .lnav-in { gap: .5rem; padding-left: .8rem; padding-right: .8rem; }
+  .lnav .lbrand { font-size: 1rem; white-space: nowrap; } .lnav .lbrand span { margin-right: .1rem; }
+  .lprefs { margin-left: auto; margin-right: 0; } .prefs { gap: .3rem; }
+  .lang-sw button { padding: .28rem .45rem; font-size: .72rem; } .theme-btn { width: 32px; height: 32px; }
+  .burger { width: 38px; height: 38px; flex: 0 0 auto; }
+}
+.logo-img { display: block; width: 30px; height: 30px; border-radius: 9px; flex: 0 0 auto; } .lbrand.light .logo-img { box-shadow: 0 0 0 1.5px rgba(255,255,255,.35); }
+.auth-art .logo-img { box-shadow: 0 0 0 1.5px rgba(255,255,255,.4); }
+
+/* The page follows our own theme switch, not the browser's: stops unstyled controls turning white in light mode. */
+html[data-theme="light"] { color-scheme: light; }
+button { color: inherit; }

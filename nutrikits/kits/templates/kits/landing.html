@@ -12,7 +12,7 @@
 
 <header class="lnav" id="lnav">
   <div class="lnav-in">
-    <a class="lbrand" href="{% url 'landing' %}"><span>🌿</span> NutriKits <em>Rwanda</em></a>
+    <a class="lbrand" href="{% url 'landing' %}"><img class="logo-img" src="{% static 'kits/logo.svg' %}" alt="" width="30" height="30"> NutriKits <em>Rwanda</em></a>
     <nav class="lmenu" id="lmenu" aria-label="Main">
       <ul>
         <li class="has-dd">
@@ -36,6 +36,7 @@
       {% if request.user.is_authenticated %}<a class="lbtn solid" href="{% url 'portal' %}">Open my kitchen</a>
       {% else %}<a class="lbtn" href="{% url 'login' %}">Log in</a><a class="lbtn solid" href="{% url 'register' %}">Get started</a>{% endif %}
     </div>
+    <div class="lprefs">{% include "kits/_prefs.html" %}</div>
     <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="lmenu"><span></span><span></span><span></span></button>
   </div>
 </header>
@@ -262,7 +263,7 @@
 </div>
 <footer class="lfoot">
   <div class="lfoot-in">
-    <div><div class="lbrand light"><span>🌿</span> NutriKits <em>Rwanda</em></div>
+    <div><div class="lbrand light"><img class="logo-img" src="{% static 'kits/logo.svg' %}" alt="" width="30" height="30"> NutriKits <em>Rwanda</em></div>
       <p>General nutrition information only. Not a substitute for professional medical advice, diagnosis or treatment.</p></div>
     <div><h5>Explore</h5><a href="#how">How it works</a><a href="#find">Meals for you</a><a href="#learn">Food library</a><a href="#budget">Budget</a></div>
     <div><h5>Business</h5><a href="{% url 'advertise' %}">Advertise with us</a></div>

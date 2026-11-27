@@ -305,3 +305,66 @@ In an emergency, go to the nearest health facility immediately."""),
 - Use the child health card and visit the clinic for growth checks and vaccinations
 Ask your clinic about allergies, feeding difficulties or slow growth."""),
 ]
+
+
+# ---------------------------------------------------------------------------------------------
+# Kinyarwanda starter text. DRAFT: written by an AI assistant, NOT reviewed by a native speaker
+# or a nutrition professional. Have both check it, then edit it in the Django admin.
+# ---------------------------------------------------------------------------------------------
+FOCUS_RW = {
+    "diabetes": ("Ku bafite diyabete", "Amafunguro adatuma isukari izamuka vuba kandi afite fibre nyinshi"),
+    "hypertension": ("Umuvuduko w'amaraso", "Amafunguro afite umunyu muke na potasiyumu nyinshi"),
+    "anaemia": ("Kongera amaraso (ubutare)", "Amafunguro arimo ubutare na vitamini C nyinshi"),
+    "maternal": ("Ababyeyi batwite", "Folate, kalisiyumu na poroteyine ku babyeyi"),
+    "child": ("Imirire y'abana", "Amafunguro afasha abana gukura neza"),
+    "weight": ("Kugenzura ibiro", "Amafunguro ahaza afite karori zigenzurwa"),
+    "heart": ("Ubuzima bw'umutima", "Amavuta meza, n'amavuta make yangiza umutima"),
+}
+
+FOOD_SUMMARY_RW = {
+    "Avocado": "Urubuto rworoshye rurimo amavuta meza, fibre na potasiyumu.",
+    "Banana (ripe)": "Urubuto ruryoshye rutanga imbaraga na potasiyumu vuba.",
+    "Mango": "Urubuto rw'igihe rurimo vitamini C na karotenoyidi nyinshi.",
+    "Passion fruit": "Urubuto rusharira ruhumura neza, utubuto twarwo dufite fibre nyinshi.",
+    "Pineapple": "Urubuto rufite amazi menshi n'uburyohe, rurimo vitamini C nyinshi.",
+    "Papaya": "Urubuto rworoshye kandi ruryoshye, rurimo vitamini C na karotenoyidi nyinshi.",
+    "Orange": "Urubuto rwa citrus rumenyerewe rutanga vitamini C nyinshi.",
+    "Amaranth leaves": "Imboga gakondo y'amababi ifite intungamubiri nyinshi.",
+    "Cassava leaves": "Amababi y'imyumbati asekuye akoreshwa mu isombe, arimo poroteyine, vitamini n'imyunyu ngugu.",
+    "Spinach": "Imboga y'amababi yoroshye irimo vitamini nyinshi.",
+    "Cabbage": "Imboga ihendutse kandi imara igihe, irimo vitamini C na fibre nyinshi.",
+    "Carrot": "Umuzi uryohereye urimo karotenoyidi nyinshi.",
+    "Tomato": "Ikiribwa cy'ingenzi giha amafunguro uburyohe, vitamini C na lycopene.",
+    "Eggplant": "Imboga yoroshye ifata neza ibirungo.",
+    "Pumpkin": "Igihaza cyoroshye kandi gisomye, gifite karotenoyidi nyinshi.",
+    "Onion": "Ikirungo gikoreshwa mu mafunguro hafi ya yose.",
+    "Garlic": "Ikirungo gikomeye gikoreshwa gike.",
+    "Sweet potato": "Igihingwa gihaza; ibijumba bifite ibara rya orange birimo vitamini A nyinshi.",
+    "Irish potato": "Ikiribwa gisanzwe gihaza kandi gihendutse.",
+    "Maize flour": "Ifu y'ibigori ikorwamo ubugari n'igikoma.",
+    "Sorghum flour": "Ifu y'amasaka gakondo, nta gluteni irimo.",
+    "Green banana (matoke)": "Ibitoki bitetse, ibiribwa by'ibanze mu Rwanda hose.",
+    "Red kidney beans": "Ibishyimbo ni ingenzi mu mirire y'Abanyarwanda: bitanga poroteyine, ubutare na fibre ku giciro gito.",
+    "Peas": "Ibinyamisogwe bito birimo poroteyine na fibre.",
+    "Groundnuts": "Ibinyamisogwe bitanga imbaraga nyinshi, poroteyine n'amavuta meza.",
+    "Eggs": "Poroteyine yuzuye kandi ihendutse.",
+    "Tilapia (Lake Kivu)": "Ifi y'amazi meza: poroteyine idafite amavuta menshi na vitamini B12.",
+    "Small dried fish (isambaza)": "Amafi mato arribwa n'amagufwa yayo, atanga kalisiyumu na omega-3.",
+    "Chicken breast": "Inyama y'inkoko ifite poroteyine nyinshi.",
+    "Goat meat": "Inyama gakondo itanga ubutare na zinc.",
+    "Milk": "Itanga kalisiyumu, poroteyine na vitamini B12.",
+    "Yoghurt (ikivuguto)": "Amata aremye gakondo.",
+    "Honey": "Isukari karemano y'ubuki, ariko iracyari isukari.",
+    "Ginger": "Umuzi w'ubushyuhe ukoreshwa mu cyayi no mu guteka.",
+}
+
+GUIDE_RW = {
+    "Build a balanced plate": ("Tegura isahani yuzuye intungamubiri", "Uburyo bworoshye bwo gusuzuma ifunguro iryo ari ryo ryose."),
+    "Why variety and colour matter": ("Impamvu ibiribwa bitandukanye n'amabara ari ngombwa", "Nta kiribwa kimwe gifite byose."),
+    "Food safety at home": ("Isuku n'umutekano w'ibiribwa mu rugo", "Indwara nyinshi zo mu nda ziterwa n'uko ibiribwa bitegurwa, si ibiribwa ubwabyo."),
+    "Water and sugary drinks": ("Amazi n'ibinyobwa birimo isukari", "Ibyo unywa na byo biraharanirwa kubarwa."),
+    "Reading a food label": ("Gusoma ibyanditse ku bipfunyitse", "Uko usuzuma vuba ibiribwa bipfunyitse."),
+    "Eating well on a small budget": ("Kurya neza ufite amafaranga make", "Kurya neza ntibigomba guhenda."),
+    "Using NutriKits safely with a health condition": ("Gukoresha NutriKits neza ufite uburwayi", "Amafunguro dutanga ni ibitekerezo, si ubuvuzi."),
+    "Feeding babies and young children": ("Kugaburira impinja n'abana bato", "Amabwiriza rusange. Ivuriro ryawe ni ryo rizi umwana wawe neza."),
+}

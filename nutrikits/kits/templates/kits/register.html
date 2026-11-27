@@ -1,12 +1,14 @@
 {% extends "kits/base.html" %}
+{% load static %}
 {% block title %}Create account · NutriKits Rwanda{% endblock %}
 {% block bodyclass %}auth-page{% endblock %}
 {% block content %}
+<div class="auth-prefs">{% include "kits/_prefs.html" %}</div>
 <div class="auth-split">
   <aside class="auth-art">
     <span class="float a1" aria-hidden="true">🥑</span><span class="float a2" aria-hidden="true">🍌</span>
     <span class="float a3" aria-hidden="true">🍅</span><span class="float a4" aria-hidden="true">🍆</span>
-    <a class="brand" href="{% url 'landing' %}"><span class="logo">🌿</span> NutriKits <em>Rwanda</em></a>
+    <a class="brand" href="{% url 'landing' %}"><img class="logo-img" src="{% static 'kits/logo.svg' %}" alt="" width="30" height="30"> NutriKits <em>Rwanda</em></a>
     <h1>Cook healthy with what you already have</h1>
     <p>Create a free account, add your pantry, and get meals matched to it. Learn the benefits and cautions of everyday foods.</p>
     <ul>
@@ -18,7 +20,7 @@
   <main class="auth-side">
     <form method="post" class="auth-card">
       {% csrf_token %}
-      <a class="brand" href="{% url 'landing' %}"><span class="logo">🌿</span> NutriKits <em>Rwanda</em></a>
+      <a class="brand" href="{% url 'landing' %}"><img class="logo-img" src="{% static 'kits/logo.svg' %}" alt="" width="30" height="30"> NutriKits <em>Rwanda</em></a>
       <h2>Create your account</h2>
       {% for field in form %}
         <label>{{ field.label }}{{ field }}

@@ -31,6 +31,8 @@ class HealthFocus(models.Model):
     slug = models.SlugField(unique=True)
     description = models.CharField(max_length=200, blank=True)
     icon = models.CharField(max_length=8, default="🥗")
+    name_rw = models.CharField("Kinyarwanda name", max_length=80, blank=True)
+    description_rw = models.CharField("Kinyarwanda description", max_length=240, blank=True)
 
     class Meta:
         verbose_name_plural = "health focuses"
@@ -89,6 +91,11 @@ class Recipe(models.Model):
     doctor_note = models.CharField(
         max_length=240, blank=True, help_text="Short clinical rationale shown to users."
     )
+    # Optional Kinyarwanda version. Anything left empty is shown in English.
+    title_rw = models.CharField("Kinyarwanda title", max_length=140, blank=True)
+    description_rw = models.TextField("Kinyarwanda description", blank=True)
+    instructions_rw = models.TextField("Kinyarwanda steps", blank=True, help_text="One step per line.")
+    doctor_note_rw = models.CharField("Kinyarwanda nutrition note", max_length=300, blank=True)
     health_focuses = models.ManyToManyField(HealthFocus, related_name="recipes", blank=True)
     is_published = models.BooleanField(default=True)
     video_file = models.FileField(upload_to=recipe_video_path, blank=True, null=True, help_text="MP4 or WebM, max 50 MB")
@@ -180,6 +187,12 @@ class Food(models.Model):
     benefits = models.TextField(blank=True, help_text="One benefit per line")
     cautions = models.TextField(blank=True, help_text="One caution or danger per line (allergies, raw/undercooked risks, who should be careful)")
     tips = models.TextField(blank=True, help_text="One tip per line (choosing, storing, cooking)")
+    # Optional Kinyarwanda version (name is in kinyarwanda_name). Anything left empty is shown in English.
+    summary_rw = models.CharField("Kinyarwanda summary", max_length=240, blank=True)
+    nutrients_rw = models.CharField("Kinyarwanda nutrients", max_length=300, blank=True, help_text="Comma separated")
+    benefits_rw = models.TextField("Kinyarwanda benefits", blank=True, help_text="One per line")
+    cautions_rw = models.TextField("Kinyarwanda cautions", blank=True, help_text="One per line")
+    tips_rw = models.TextField("Kinyarwanda tips", blank=True, help_text="One per line")
     photo = models.ImageField(upload_to=food_image_path, blank=True, null=True)
     reviewed_by = models.CharField(max_length=120, blank=True, help_text="Name and title of the nutrition professional who checked this page. Empty = shown as a draft.")
     is_published = models.BooleanField(default=True)
@@ -200,6 +213,9 @@ class Article(models.Model):
     category = models.CharField(max_length=40, default="Basics")
     summary = models.CharField(max_length=200)
     body = models.TextField(help_text='One paragraph per line. Start a line with "- " for a bullet.')
+    title_rw = models.CharField("Kinyarwanda title", max_length=160, blank=True)
+    summary_rw = models.CharField("Kinyarwanda summary", max_length=240, blank=True)
+    body_rw = models.TextField("Kinyarwanda body", blank=True, help_text='Same format as the English body')
     reviewed_by = models.CharField(max_length=120, blank=True, help_text="Empty = shown as a draft.")
     is_published = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)

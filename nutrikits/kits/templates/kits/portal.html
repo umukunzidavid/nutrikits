@@ -4,7 +4,7 @@
 {% block bodyclass %}app-page{% endblock %}
 {% block content %}
 <header class="topbar" id="topbar">
-  <a class="brand" href="{% url 'landing' %}"><span class="logo">🌿</span> NutriKits <em>Rwanda</em></a>
+  <a class="brand" href="{% url 'landing' %}"><img class="logo-img" src="{% static 'kits/logo.svg' %}" alt="" width="30" height="30"> NutriKits <em>Rwanda</em></a>
   <nav id="tabs" class="tabs" aria-label="Sections">
     <button data-tab="meals" class="active"><span class="ti">🍲</span><span class="tl">Meals</span></button>
     <button data-tab="pantry"><span class="ti">🧺</span><span class="tl">Pantry</span></button>
@@ -12,6 +12,7 @@
     <button data-tab="profile"><span class="ti">🩺</span><span class="tl">Profile</span></button>
   </nav>
   <div class="user">
+    {% include "kits/_prefs.html" %}
     <a class="btn small ghost" href="{% url 'landing' %}">Help</a>
     <span id="who" class="muted"></span>
     {% if request.user.is_staff %}<a class="btn small" href="{% url 'dashboard' %}">Admin</a>{% endif %}

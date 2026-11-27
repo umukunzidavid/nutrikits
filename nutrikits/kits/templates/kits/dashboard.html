@@ -4,7 +4,7 @@
 {% block bodyclass %}app-page admin{% endblock %}
 {% block content %}
 <header class="topbar" id="topbar">
-  <a class="brand" href="{% url 'landing' %}"><span class="logo">🌿</span> NutriKits <em>Admin</em></a>
+  <a class="brand" href="{% url 'landing' %}"><img class="logo-img" src="{% static 'kits/logo.svg' %}" alt="" width="30" height="30"> NutriKits <em>Admin</em></a>
   <nav id="tabs" class="tabs" aria-label="Sections">
     <button data-tab="publish" class="active"><span class="ti">✍️</span><span class="tl">Publish</span></button>
     <button data-tab="recipes"><span class="ti">📚</span><span class="tl">Recipes</span></button>
@@ -12,6 +12,7 @@
     <button data-tab="ads"><span class="ti">📣</span><span class="tl">Ads</span></button>
   </nav>
   <div class="user">
+    {% include "kits/_prefs.html" %}
     <a class="btn small" href="{% url 'portal' %}">User portal</a>
     <a class="btn small ghost hide-m" href="/admin/kits/food/">Foods &amp; guides</a>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn small ghost">Sign out</button></form>
@@ -68,6 +69,13 @@
           <input type="url" id="r-video-url" placeholder="https://www.youtube.com/watch?v=..."></label>
       </fieldset>
       <label>Cooking steps <span class="tiny muted">(one per line)</span><textarea id="r-steps" rows="4"></textarea></label>
+      <details class="rw-box">
+        <summary>🇷🇼 Kinyarwanda version <span class="tiny muted">(optional. Anything left empty is shown in English)</span></summary>
+        <label>Title <input id="r-title-rw" maxlength="140"></label>
+        <label>Description <textarea id="r-desc-rw" rows="2"></textarea></label>
+        <label>Nutrition note <input id="r-note-rw" maxlength="300"></label>
+        <label>Cooking steps <span class="tiny muted">(one per line, same order as English)</span><textarea id="r-steps-rw" rows="4"></textarea></label>
+      </details>
       <label class="check"><input type="checkbox" id="r-pub" checked> Published (visible to users immediately)</label>
       <div class="row"><button class="btn primary">Save &amp; publish</button><button type="button" id="reset-form" class="btn ghost">Clear form</button></div>
     </form>

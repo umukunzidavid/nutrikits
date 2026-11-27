@@ -28,7 +28,7 @@ from .models import (
     RecipeImage,
     RecipeIngredient,
 )
-from .services import build_gap, media_info, pantry_map, recipe_to_dict, video_embed_url, visible_recipes
+from .services import tr, build_gap, media_info, pantry_map, recipe_to_dict, video_embed_url, visible_recipes
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_VIDEO_BYTES = 50 * 1024 * 1024
@@ -85,20 +85,33 @@ def ingredient_to_dict(i):
     }
 
 
+def lang_of(request):
+    """'rw' or 'en': the saved choice, else the browser's language."""
+    saved = request.COOKIES.get("nk_lang")
+    if saved in ("en", "rw"):
+        return saved
+    return "rw" if request.META.get("HTTP_ACCEPT_LANGUAGE", "").lower().startswith("rw") else "en"
+
+
 # ---------------------------------------------------------------- learn (foods and guides)
-def food_to_dict(f, full=False):
+def food_to_dict(f, full=False, lang="en"):
     lines = lambda t: [x.strip() for x in t.splitlines() if x.strip()]
     d = {
-        "id": f.id, "name": f.name, "kinyarwanda_name": f.kinyarwanda_name, "kind": f.kind, "emoji": f.emoji,
-        "summary": f.summary, "photo": f.photo.url if f.photo else None, "reviewed_by": f.reviewed_by,
-        "nutrients": [x.strip() for x in f.nutrients.split(",") if x.strip()],
+        "id": f.id,
+        # Kinyarwanda mode: the local name leads, the English name follows
+        "name": (f.kinyarwanda_name or f.name) if lang == "rw" else f.name,
+        "kinyarwanda_name": f.name if lang == "rw" and f.kinyarwanda_name else (f.kinyarwanda_name if lang != "rw" else ""),
+        "kind": f.kind, "emoji": f.emoji,
+        "summary": tr(f, "summary", lang), "photo": f.photo.url if f.photo else None, "reviewed_by": f.reviewed_by,
+        "nutrients": [x.strip() for x in tr(f, "nutrients", lang).split(",") if x.strip()],
         "in_recipes": f.ingredient.recipe_items.filter(recipe__is_published=True).count() if f.ingredient_id else 0,
     }
     if full:
-        d.update(benefits=lines(f.benefits), cautions=lines(f.cautions), tips=lines(f.tips))
+        d.update(benefits=lines(tr(f, "benefits", lang)), cautions=lines(tr(f, "cautions", lang)), tips=lines(tr(f, "tips", lang)),
+                 untranslated=lang == "rw" and not f.cautions_rw)
         if f.ingredient_id:
             d["recipes"] = [
-                {"id": ri.recipe_id, "title": ri.recipe.title, "emoji": ri.recipe.emoji}
+                {"id": ri.recipe_id, "title": tr(ri.recipe, "title", lang), "emoji": ri.recipe.emoji}
                 for ri in f.ingredient.recipe_items.filter(recipe__is_published=True).select_related("recipe")[:6]
             ]
     return d
@@ -111,13 +124,14 @@ def api_foods(request):
     if kind in dict(Food.KINDS):
         foods = foods.filter(kind=kind)
     q = request.GET.get("q", "").strip().lower()
+    lang = lang_of(request)
     out = []
     for f in foods:
-        if q and not all(w in f"{f.name} {f.kinyarwanda_name} {f.summary} {f.nutrients}".lower() for w in q.split()):
+        if q and not all(w in f"{f.name} {f.kinyarwanda_name} {f.summary} {f.summary_rw} {f.nutrients}".lower() for w in q.split()):
             continue
-        out.append(food_to_dict(f))
+        out.append(food_to_dict(f, lang=lang))
     order = [k for k, _ in Food.KINDS]
-    out.sort(key=lambda d: (order.index(d["kind"]), d["name"]))
+    out.sort(key=lambda d: (order.index(d["kind"]), d["name"].lower()))
     return JsonResponse({"foods": out})
 
 
@@ -126,19 +140,20 @@ def api_food_detail(request, pk):
     f = Food.objects.filter(pk=pk, is_published=True).select_related("ingredient").first()
     if not f:
         return JsonResponse({"error": "Not found"}, status=404)
-    return JsonResponse({"food": food_to_dict(f, full=True)})
+    return JsonResponse({"food": food_to_dict(f, full=True, lang=lang_of(request))})
 
 
-def article_to_dict(a, full=False):
-    d = {"id": a.id, "title": a.title, "emoji": a.emoji, "category": a.category, "summary": a.summary, "reviewed_by": a.reviewed_by}
+def article_to_dict(a, full=False, lang="en"):
+    d = {"id": a.id, "title": tr(a, "title", lang), "emoji": a.emoji, "category": a.category, "summary": tr(a, "summary", lang), "reviewed_by": a.reviewed_by}
     if full:
-        d["body"] = a.body
+        d["body"] = tr(a, "body", lang)
+        d["untranslated"] = lang == "rw" and not a.body_rw
     return d
 
 
 @api_login_required
 def api_articles(request):
-    return JsonResponse({"articles": [article_to_dict(a) for a in Article.objects.filter(is_published=True)]})
+    return JsonResponse({"articles": [article_to_dict(a, lang=lang_of(request)) for a in Article.objects.filter(is_published=True)]})
 
 
 @api_login_required
@@ -146,7 +161,7 @@ def api_article_detail(request, pk):
     a = Article.objects.filter(pk=pk, is_published=True).first()
     if not a:
         return JsonResponse({"error": "Not found"}, status=404)
-    return JsonResponse({"article": article_to_dict(a, full=True)})
+    return JsonResponse({"article": article_to_dict(a, full=True, lang=lang_of(request))})
 
 
 def advertise(request):
@@ -276,7 +291,7 @@ def api_admin_ad_detail(request, pk):
 
 
 # ---------------------------------------------------------------- pages
-def learn_foods(limit=10):
+def learn_foods(limit=10, lang="en"):
     """Foods for the landing teaser: a spread of kinds, each with one benefit and one caution."""
     first = lambda t: next((x.strip() for x in t.splitlines() if x.strip()), "")
     picked, seen = [], {}
@@ -285,13 +300,15 @@ def learn_foods(limit=10):
         if seen.get(f.kind, 0) >= 2:
             continue
         seen[f.kind] = seen.get(f.kind, 0) + 1
-        picked.append({"name": f.name, "kiny": f.kinyarwanda_name, "kind": f.kind, "emoji": f.emoji, "summary": f.summary,
-                       "good": first(f.benefits), "care": first(f.cautions)})
+        picked.append({"name": (f.kinyarwanda_name or f.name) if lang == "rw" else f.name, "kiny": f.name if lang == "rw" and f.kinyarwanda_name else (f.kinyarwanda_name if lang != "rw" else ""),
+                       "kind": f.kind, "emoji": f.emoji, "summary": tr(f, "summary", lang),
+                       "good": first(tr(f, "benefits", lang)), "care": first(tr(f, "cautions", lang))})
     return picked[:limit]
 
 
 def landing(request):
     """Public marketing page. Meals, costs and counts come straight from the database."""
+    lang = lang_of(request)
     recipes = list(
         Recipe.objects.filter(is_published=True).prefetch_related("health_focuses", "items__ingredient", "images")
     )
@@ -304,7 +321,7 @@ def landing(request):
         cards.append(
             {
                 "id": r.id,
-                "title": r.title,
+                "title": tr(r, "title", lang),
                 "emoji": r.emoji,
                 "meal_type": r.meal_type,
                 "prep": r.prep_minutes,
@@ -312,7 +329,7 @@ def landing(request):
                 "cover": images[0].image.url if images else None,
                 "cost_pp": per_serving,
                 "cost_label": f"{per_serving:,}",
-                "focuses": [{"slug": f.slug, "name": f.name, "icon": f.icon} for f in r.health_focuses.all()],
+                "focuses": [{"slug": f.slug, "name": tr(f, "name", lang), "icon": f.icon} for f in r.health_focuses.all()],
                 "_items": items,
                 "_servings": r.base_servings,
                 "_total": total,
@@ -348,8 +365,8 @@ def landing(request):
             "full": f"{full:,}",
             "saved": f"{have_cost:,}",
             "pay": f"{max(full - have_cost, 0):,}",
-            "have": [i.ingredient.name for i in have_items],
-            "need": [i.ingredient.name for i in pick["_items"] if i not in have_items][:3],
+            "have": [(i.ingredient.kinyarwanda_name or i.ingredient.name) if lang == "rw" else i.ingredient.name for i in have_items],
+            "need": [(i.ingredient.kinyarwanda_name or i.ingredient.name) if lang == "rw" else i.ingredient.name for i in pick["_items"] if i not in have_items][:3],
         }
 
     cheapest = sorted(cards, key=lambda c: c["cost_pp"])[:6]
@@ -369,7 +386,7 @@ def landing(request):
         "kits/landing.html",
         {
             "ads": shown,
-            "learn_foods": learn_foods(),
+            "learn_foods": learn_foods(lang=lang),
             "ads_contact": ads_contact(),
             "groups": groups,
             "cheapest": cheapest,
@@ -386,7 +403,7 @@ def landing(request):
             "landing_data": {
                 "cta_url": cta_url,
                 "recipes": public,
-                "focuses": [{"slug": f.slug, "name": f.name, "icon": f.icon, "description": f.description} for f in focuses],
+                "focuses": [{"slug": f.slug, "name": tr(f, "name", lang), "icon": f.icon, "description": tr(f, "description", lang)} for f in focuses],
             },
         },
     )
@@ -439,7 +456,7 @@ def api_meta(request):
     return JsonResponse(
         {
             "focuses": [
-                {"id": f.id, "slug": f.slug, "name": f.name, "icon": f.icon, "description": f.description}
+                {"id": f.id, "slug": f.slug, "name": tr(f, "name", lang_of(request)), "icon": f.icon, "description": tr(f, "description", lang_of(request))}
                 for f in HealthFocus.objects.all()
             ],
             "meal_types": [{"value": v, "label": l} for v, l in Recipe.MEAL_TYPES],
@@ -488,6 +505,7 @@ def api_recipes(request):
     meal = request.GET.get("meal") or None
     q = request.GET.get("q", "").strip().lower()
     pantry = pantry_map(request.user)
+    lang = lang_of(request)
     recipes = visible_recipes(request.user, focus, meal)
 
     uses = set()
@@ -507,13 +525,13 @@ def api_recipes(request):
             continue
         if q:
             hay = " ".join(
-                [r.title, r.description]
+                [r.title, r.description, r.title_rw]
                 + [f"{i.ingredient.name} {i.ingredient.kinyarwanda_name}" for i in r.items.all()]
                 + [f.name for f in r.health_focuses.all()]
             ).lower()
             if not all(word in hay for word in q.split()):
                 continue
-        d = recipe_to_dict(r, pantry)
+        d = recipe_to_dict(r, pantry, lang=lang)
         if max_cost is not None and d["missing_cost_rwf"] > max_cost:
             continue
         if max_prep is not None and d["prep_minutes"] > max_prep:
@@ -541,7 +559,7 @@ def api_recipe_detail(request, pk):
         return JsonResponse({"error": "Not found"}, status=404)
     servings = int(request.GET.get("servings") or recipe.base_servings)
     servings = max(1, min(servings, 20))
-    return JsonResponse(recipe_to_dict(recipe, pantry_map(request.user), servings=servings))
+    return JsonResponse(recipe_to_dict(recipe, pantry_map(request.user), servings=servings, lang=lang_of(request)))
 
 
 # ---------------------------------------------------------------- pantry
@@ -609,6 +627,7 @@ def admin_recipe_dict(r):
         "base_servings": r.base_servings,
         "calories_per_serving": r.calories_per_serving,
         "doctor_note": r.doctor_note,
+        "title_rw": r.title_rw, "description_rw": r.description_rw, "instructions_rw": r.instructions_rw, "doctor_note_rw": r.doctor_note_rw,
         "is_published": r.is_published,
         "focuses": [f.slug for f in r.health_focuses.all()],
         "items": [{"ingredient_id": i.ingredient_id, "name": i.ingredient.name, "quantity": float(i.quantity)} for i in r.items.all()],
@@ -657,6 +676,10 @@ def api_admin_recipes(request):
             recipe.base_servings = num("base_servings", 2)
             recipe.calories_per_serving = num("calories_per_serving", 400)
             recipe.doctor_note = str(data.get("doctor_note", ""))[:240]
+            recipe.title_rw = str(data.get("title_rw", "")).strip()[:140]
+            recipe.description_rw = str(data.get("description_rw", ""))
+            recipe.instructions_rw = str(data.get("instructions_rw", ""))
+            recipe.doctor_note_rw = str(data.get("doctor_note_rw", ""))[:300]
             recipe.is_published = bool(data.get("is_published", True))
             recipe.save()
             recipe.health_focuses.set(HealthFocus.objects.filter(slug__in=data.get("focuses", [])))

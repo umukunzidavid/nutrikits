@@ -14,7 +14,16 @@ def pantry_map(user):
     return {p.ingredient_id: p.quantity for p in PantryItem.objects.filter(user=user)}
 
 
-def build_gap(recipe, pantry, servings=None):
+def tr(obj, field, lang):
+    """Kinyarwanda text when asked for and available, otherwise the English original."""
+    if lang == "rw":
+        value = getattr(obj, f"{field}_rw", "")
+        if value:
+            return value
+    return getattr(obj, field)
+
+
+def build_gap(recipe, pantry, servings=None, lang="en"):
     """
     Compare a recipe (scaled to `servings`) with the pantry.
     Returns a dict with per-ingredient lines, match %, and the cost of what is missing.
@@ -47,8 +56,9 @@ def build_gap(recipe, pantry, servings=None):
             {
                 "ingredient_id": ing.id,
                 "food_id": getattr(getattr(ing, "food", None), "id", None),
-                "name": ing.name,
-                "kinyarwanda_name": ing.kinyarwanda_name,
+                # In Kinyarwanda mode the local name leads and the English name goes in brackets.
+                "name": (ing.kinyarwanda_name or ing.name) if lang == "rw" else ing.name,
+                "kinyarwanda_name": ing.name if lang == "rw" and ing.kinyarwanda_name else ing.kinyarwanda_name if lang != "rw" else "",
                 "unit": ing.unit,
                 "needed": float(needed),
                 "have": float(min(have, needed)),
@@ -110,24 +120,25 @@ def media_info(recipe):
     return images, video
 
 
-def recipe_to_dict(recipe, pantry, user=None, servings=None):
-    gap = build_gap(recipe, pantry, servings)
+def recipe_to_dict(recipe, pantry, user=None, servings=None, lang="en"):
+    gap = build_gap(recipe, pantry, servings, lang)
     images, video = media_info(recipe)
     return {
         "images": images,
         "cover": images[0]["url"] if images else None,
         "video": video,
         "id": recipe.id,
-        "title": recipe.title,
-        "description": recipe.description,
+        "title": tr(recipe, "title", lang),
+        "description": tr(recipe, "description", lang),
         "emoji": recipe.emoji,
         "meal_type": recipe.meal_type,
         "prep_minutes": recipe.prep_minutes,
         "base_servings": recipe.base_servings,
         "calories_per_serving": recipe.calories_per_serving,
-        "doctor_note": recipe.doctor_note,
-        "focuses": [{"slug": f.slug, "name": f.name, "icon": f.icon} for f in recipe.health_focuses.all()],
-        "instructions": [s for s in recipe.instructions.splitlines() if s.strip()],
+        "doctor_note": tr(recipe, "doctor_note", lang),
+        "focuses": [{"slug": f.slug, "name": tr(f, "name", lang), "icon": f.icon} for f in recipe.health_focuses.all()],
+        "instructions": [s for s in tr(recipe, "instructions", lang).splitlines() if s.strip()],
+        "untranslated": lang == "rw" and not recipe.instructions_rw,
         **gap,
     }
 

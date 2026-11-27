@@ -144,6 +144,8 @@ function editRecipe(r) {
   $("#r-kcal").value = r.calories_per_serving;
   $("#r-note").value = r.doctor_note;
   $("#r-steps").value = r.instructions;
+  $("#r-title-rw").value = r.title_rw; $("#r-desc-rw").value = r.description_rw;
+  $("#r-note-rw").value = r.doctor_note_rw; $("#r-steps-rw").value = r.instructions_rw;
   $("#r-pub").checked = r.is_published;
   $$("#r-focuses input").forEach((c) => (c.checked = r.focuses.includes(c.value)));
   $("#r-items").innerHTML = "";
@@ -177,6 +179,8 @@ async function saveRecipe(e) {
       calories_per_serving: $("#r-kcal").value,
       doctor_note: $("#r-note").value,
       instructions: $("#r-steps").value,
+      title_rw: $("#r-title-rw").value, description_rw: $("#r-desc-rw").value,
+      doctor_note_rw: $("#r-note-rw").value, instructions_rw: $("#r-steps-rw").value,
       is_published: $("#r-pub").checked,
       focuses: $$("#r-focuses input:checked").map((c) => c.value),
       items,

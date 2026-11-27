@@ -312,7 +312,8 @@ async function openRecipe(id, servings, keepOpen) {
       : `<div class="alert" style="background:var(--mint);color:var(--green-dark)">You have everything. Time to cook! 🎉</div>`}`;
 
   const steps = `<ol class="steps">${r.instructions.map((s) => `<li><span>${esc(s)}</span></li>`).join("")}</ol>`;
-  const note = `<div class="note"><b>Nutrition note:</b> ${esc(r.doctor_note)}</div>
+  const untr = r.untranslated ? `<p class="untr-note">This recipe isn't translated yet. Showing English.</p>` : "";
+  const note = `${untr}<div class="note"><b>Nutrition note:</b> ${esc(r.doctor_note)}</div>
     <p class="muted tiny" style="margin:.6rem 0 0">General guidance only. It does not replace your doctor's or dietitian's advice.</p>`;
 
   $("#modal-body").innerHTML = `

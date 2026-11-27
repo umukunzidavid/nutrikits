@@ -14,7 +14,7 @@ User = get_user_model()
 class NutriKitsTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed", verbosity=0)
+        call_command("seed", verbosity=0, demo_users=True)
 
     def setUp(self):
         self.demo = User.objects.get(username="demo")
@@ -165,7 +165,7 @@ def fake_mp4(name="demo.mp4", extra=1024):
 class MediaTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed", verbosity=0)
+        call_command("seed", verbosity=0, demo_users=True)
 
     @classmethod
     def tearDownClass(cls):
@@ -302,7 +302,7 @@ class MediaTests(TestCase):
 class LandingTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed", verbosity=0)
+        call_command("seed", verbosity=0, demo_users=True)
 
     @staticmethod
     def rwf(text):
@@ -366,7 +366,7 @@ from django.utils import timezone
 class FilterTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed", verbosity=0)
+        call_command("seed", verbosity=0, demo_users=True)
 
     def setUp(self):
         self.demo = User.objects.get(username="demo")
@@ -448,7 +448,7 @@ class FilterTests(TestCase):
 class NoCommerceTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed", verbosity=0)
+        call_command("seed", verbosity=0, demo_users=True)
 
     def test_nothing_is_sold_or_delivered(self):
         self.client.force_login(User.objects.get(username="demo"))
@@ -477,7 +477,7 @@ class NoCommerceTests(TestCase):
 class LearnTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed", verbosity=0)
+        call_command("seed", verbosity=0, demo_users=True)
 
     def setUp(self):
         self.client.force_login(User.objects.get(username="demo"))
@@ -527,7 +527,7 @@ class LearnTests(TestCase):
         food.reviewed_by = "A. Dietitian, RD"
         food.summary = "Edited by partner"
         food.save()
-        call_command("seed", verbosity=0)
+        call_command("seed", verbosity=0, demo_users=True)
         food.refresh_from_db()
         self.assertEqual(food.summary, "Edited by partner")
         data = self.client.get(f"/api/foods/{food.id}/").json()["food"]
@@ -550,7 +550,7 @@ class LearnTests(TestCase):
 class AdTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed", verbosity=0)
+        call_command("seed", verbosity=0, demo_users=True)
 
     def setUp(self):
         self.admin = User.objects.get(username="admin")
@@ -645,7 +645,7 @@ class AdTests(TestCase):
 class AdvertiserReportTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed", verbosity=0)
+        call_command("seed", verbosity=0, demo_users=True)
 
     def test_impressions_and_click_rate(self):
         ad = Advertisement.objects.create(sponsor="S", headline="H", link_url="https://example.com", placement="both")
@@ -695,6 +695,68 @@ class ContactLinkTests(TestCase):
         self.assertIn("data-copy", html)
 
     def test_api_gives_digits_only_whatsapp_number(self):
-        call_command("seed", verbosity=0)
+        call_command("seed", verbosity=0, demo_users=True)
         self.client.force_login(User.objects.get(username="demo"))
         self.assertEqual(self.client.get("/api/ads/?placement=learn").json()["contact"]["whatsapp"], "250788123456")
+
+
+class LanguageThemeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from django.core.management import call_command
+        call_command("seed", demo_users=True)
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.client.force_login(get_user_model().objects.get(username="demo"))
+
+    def test_cookie_switches_api_language(self):
+        en = self.client.get("/api/meta/").json()
+        self.client.cookies["nk_lang"] = "rw"
+        rw = self.client.get("/api/meta/").json()
+        self.assertNotEqual(en["focuses"][0]["name"], rw["focuses"][0]["name"])
+
+    def test_accept_language_default(self):
+        r = self.client.get("/api/meta/", HTTP_ACCEPT_LANGUAGE="rw,en;q=0.5").json()
+        self.assertIn("Ku bafite diyabete", [f["name"] for f in r["focuses"]])
+
+    def test_untranslated_falls_back_to_english(self):
+        self.client.cookies["nk_lang"] = "rw"
+        recipes = self.client.get("/api/recipes/").json()
+        items = recipes if isinstance(recipes, list) else recipes.get("results", recipes.get("recipes", []))
+        self.assertTrue(items)
+        self.assertTrue(items[0]["title"])
+
+    def test_food_summary_localised_and_flagged(self):
+        from kits.models import Food
+        f = Food.objects.get(name="Avocado")
+        self.client.cookies["nk_lang"] = "rw"
+        d = self.client.get(f"/api/foods/{f.id}/").json()["food"]
+        self.assertIn("amavuta", d["summary"])
+        self.assertTrue(d["untranslated"])
+
+    def test_pages_have_toggles_and_dark_hook(self):
+        for url in ("/", "/login/", "/register/", "/advertise/"):
+            html = self.client.get(url).content.decode()
+            self.assertIn("data-lang=\"rw\"", html, url)
+            self.assertIn("data-theme-toggle", html, url)
+            self.assertIn("dark.css", html, url)
+        self.client.cookies["nk_lang"] = "rw"
+        self.assertIn("lang/rw.js", self.client.get("/").content.decode())
+        self.assertIn('<html lang="rw">', self.client.get("/").content.decode())
+
+
+class ProductionSafetyTests(TestCase):
+    def test_login_page_never_shows_default_passwords_when_not_debug(self):
+        from django.test import override_settings
+        with override_settings(DEBUG=False):
+            html = self.client.get("/login/").content.decode()
+        self.assertNotIn("demo12345", html)
+        self.assertNotIn("admin12345", html)
+
+    def test_seed_without_flag_creates_no_accounts_in_production(self):
+        from django.contrib.auth import get_user_model
+        from django.test import override_settings
+        with override_settings(DEBUG=False):
+            call_command("seed", verbosity=0)
+        self.assertFalse(get_user_model().objects.filter(username__in=["admin", "demo"]).exists())

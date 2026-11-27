@@ -5,8 +5,9 @@
 {% block bodyclass %}landing{% endblock %}
 {% block content %}
 <header class="lnav"><div class="lnav-in">
-  <a class="lbrand" href="{% url 'landing' %}"><span>🌿</span> NutriKits <em>Rwanda</em></a>
+  <a class="lbrand" href="{% url 'landing' %}"><img class="logo-img" src="{% static 'kits/logo.svg' %}" alt="" width="30" height="30"> NutriKits <em>Rwanda</em></a>
   <nav class="lmenu open-static"><ul><li><a href="{% url 'landing' %}">Home</a></li></ul></nav>
+  <div class="lprefs">{% include "kits/_prefs.html" %}</div>
 </div></header>
 
 <main>
@@ -54,7 +55,7 @@
 </main>
 
 <footer class="lfoot"><div class="lfoot-in">
-  <div><div class="lbrand light"><span>🌿</span> NutriKits <em>Rwanda</em></div><p>General nutrition information only. Not a substitute for professional medical advice.</p></div>
+  <div><div class="lbrand light"><img class="logo-img" src="{% static 'kits/logo.svg' %}" alt="" width="30" height="30"> NutriKits <em>Rwanda</em></div><p>General nutrition information only. Not a substitute for professional medical advice.</p></div>
   <div><h5>Site</h5><a href="{% url 'landing' %}">Home</a><a href="{% url 'login' %}">Sign in</a></div>
 </div></footer>
 {% endblock %}
