@@ -6,10 +6,10 @@
 <header class="topbar" id="topbar">
   <a class="brand" href="{% url 'landing' %}"><img class="logo-img" src="{% static 'kits/logo.svg' %}" alt="" width="30" height="30"> NutriKits <em>Rwanda</em></a>
   <nav id="tabs" class="tabs" aria-label="Sections">
-    <button data-tab="meals" class="active"><span class="ti">🍲</span><span class="tl">Meals</span></button>
-    <button data-tab="pantry"><span class="ti">🧺</span><span class="tl">Pantry</span></button>
-    <button data-tab="learn"><span class="ti">📚</span><span class="tl">Learn</span></button>
-    <button data-tab="profile"><span class="ti">🩺</span><span class="tl">Profile</span></button>
+    <button data-tab="meals" class="active"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-bowl"/></svg></span><span class="tl">Meals</span></button>
+    <button data-tab="pantry"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-basket"/></svg></span><span class="tl">Pantry</span></button>
+    <button data-tab="learn"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><span class="tl">Learn</span></button>
+    <button data-tab="profile"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></span><span class="tl">Profile</span></button>
   </nav>
   <div class="user">
     {% include "kits/_prefs.html" %}
@@ -22,50 +22,55 @@
 
 <main class="container">
   <section id="tab-meals" class="tab">
-    <div class="phero">
-      <span class="float f1" aria-hidden="true">🍠</span><span class="float f2" aria-hidden="true">🥑</span>
-      <span class="float f3" aria-hidden="true">🍅</span><span class="float f4" aria-hidden="true">🐟</span>
-      <div class="phero-text">
+    <div class="greet">
+      <div>
         <p class="eyebrow-l">Your kitchen</p>
-        <h1>Hello, <span class="hl" id="hello">there</span> 👋</h1>
-        <p>Pick a health focus and we'll show what you can cook with what you have, and what's still missing.</p>
+        <h1>Hello, <span class="hl" id="hello">there</span></h1>
+        <p class="muted">Choose what you're eating for, and see what you can cook with what you already have.</p>
       </div>
-      <div class="phero-stats" aria-label="Your summary">
-        <div class="pstat"><b id="st-ready">·</b><span>ready to cook</span></div>
-        <div class="pstat"><b id="st-pantry">·</b><span>pantry items</span></div>
-        <div class="pstat"><b id="st-learn">·</b><span>foods to explore</span></div>
+      <div class="gstats" aria-label="Your summary">
+        <div class="gstat"><svg class="ic lg" aria-hidden="true"><use href="#i-pot"/></svg><b id="st-ready">·</b><span>ready to cook</span></div>
+        <div class="gstat"><svg class="ic lg" aria-hidden="true"><use href="#i-basket"/></svg><b id="st-pantry">·</b><span>pantry items</span></div>
+        <div class="gstat"><svg class="ic lg" aria-hidden="true"><use href="#i-apple"/></svg><b id="st-learn">·</b><span>foods to learn</span></div>
       </div>
     </div>
-    <div class="notice">⚕️ <b>General nutrition information, not medical advice.</b> Health tags and nutrition notes don't replace your own doctor or dietitian. <a href="{% url 'landing' %}#safety" target="_blank">Safety guide</a></div>
+    <details class="safe-note">
+      <summary><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>General nutrition information, not medical advice</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <p>Health tags and nutrition notes don't replace your own doctor or dietitian. Never change or stop medicines because of a meal. <a href="{% url 'landing' %}#safety" target="_blank">Read the safety guide</a></p>
+    </details>
+    <div class="ad-rotator-host" data-ad-rotator data-placement="portal"></div>
 
     <div id="closest" class="row-block" data-carousel hidden>
       <div class="row-head"><div><h3 id="closest-title">Closest to ready</h3><p>Meals you can cook with the fewest extra ingredients.</p></div>
-        <div class="car-ctl inline"><button class="car-btn car-prev" aria-label="Previous meals">‹</button><button class="car-btn car-next" aria-label="Next meals">›</button></div></div>
+        <div class="car-ctl inline"><button class="car-btn car-prev" aria-label="Previous meals"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="car-btn car-next" aria-label="Next meals"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></div></div>
       <div class="track" id="closest-track"></div>
     </div>
 
-    <div id="focus-chips" class="chips" role="group" aria-label="Health focus"></div>
+    <h2 class="sect-title">Find a meal</h2>
+    <div class="finder">
+      <div class="toolbar">
+        <label class="searchbox"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="search" type="search" placeholder="Search meals or ingredients, like beans or ibishyimbo" aria-label="Search meals or ingredients"></label>
+        <button type="button" class="btn" id="filters-toggle" aria-expanded="false" aria-controls="filters-panel"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg> Filters <span id="f-count" class="fbadge" hidden>0</span></button>
+        <select id="sort" aria-label="Sort meals"></select>
+      </div>
+      <div class="frow"><span class="flabel">Eating for</span><div id="focus-chips" class="chips scroll-row" role="group" aria-label="Health focus"></div></div>
+      <div class="frow"><span class="flabel">Meal</span><div id="meal-pills" class="chips scroll-row" role="group" aria-label="Meal type"></div></div>
 
-    <div class="toolbar">
-      <input id="search" type="search" placeholder="🔍 Search meals or ingredients (try beans, ibishyimbo, fish…)" aria-label="Search meals or ingredients">
-      <button type="button" class="btn" id="filters-toggle" aria-expanded="false" aria-controls="filters-panel">⚙️ Filters <span id="f-count" class="fbadge" hidden>0</span></button>
-      <select id="sort" aria-label="Sort meals"></select>
-    </div>
-    <div id="meal-pills" class="chips pills-row" role="group" aria-label="Meal type"></div>
-
-    <div id="filters-panel" class="fpanel" hidden>
-      <div id="f-groups" style="display:contents"></div>
-      <div class="fgroup"><h4>🥕 Must include these ingredients</h4>
-        <select id="f-ing" aria-label="Add an ingredient the meal must include"></select>
-        <div id="f-picked" class="picked"></div></div>
-      <div class="fgroup"><h4>🍽 Ingredient type</h4>
-        <select id="f-cat" aria-label="Ingredient type"></select></div>
-      <div class="fbottom">
-        <span style="display:flex;gap:1.2rem;flex-wrap:wrap">
-          <label class="check"><input type="checkbox" id="f-video"> 🎬 Has a demo video</label>
-          <label class="check"><input type="checkbox" id="use-profile"> 🩺 Use my health profile</label>
-        </span>
-        <button type="button" id="f-clear" class="btn small ghost">Clear all filters</button>
+      <div id="filters-panel" class="fpanel" hidden>
+        <div id="f-groups" style="display:contents"></div>
+        <div class="fgroup"><h4><svg class="ic" aria-hidden="true"><use href="#i-carrot"/></svg> Must include these ingredients</h4>
+          <select id="f-ing" aria-label="Add an ingredient the meal must include"></select>
+          <div id="f-picked" class="picked"></div></div>
+        <div class="fgroup"><h4><svg class="ic" aria-hidden="true"><use href="#i-jar"/></svg> Ingredient type</h4>
+          <select id="f-cat" aria-label="Ingredient type"></select></div>
+        <div class="fbottom">
+          <span class="fchecks">
+            <label class="check"><input type="checkbox" id="f-video"> Has a demo video</label>
+            <label class="check"><input type="checkbox" id="use-profile"> Use my health profile</label>
+          </span>
+          <button type="button" id="f-clear" class="btn small ghost">Clear all filters</button>
+        </div>
       </div>
     </div>
 
@@ -75,35 +80,58 @@
   </section>
 
   <section id="tab-pantry" class="tab" hidden>
-    <div class="page-head"><span class="ico t-yellow">🧺</span><div><h2>My pantry</h2><p>Tell us what's already in your kitchen. We only charge you for the gaps.</p></div></div>
-    <div class="panel-card t-yellow">
-      <h3>Add or update an ingredient</h3>
-      <p>Tap any item below to edit it. Set the quantity to 0 to remove it.</p>
+    <div class="page-head"><span class="ico t-yellow"><svg class="ic lg" aria-hidden="true"><use href="#i-basket"/></svg></span><div><h2>My pantry</h2><p>Tell us what's already in your kitchen. We only count the gaps.</p></div></div>
+    <details class="add-pantry panel-card t-yellow" open>
+      <summary><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Add or update an ingredient <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <p class="muted">Tap any item below to edit it. Set the quantity to 0 to remove it.</p>
       <form id="pantry-form" class="inline-form" style="margin:0">
         <select id="pantry-ingredient" required aria-label="Ingredient"></select>
         <input id="pantry-qty" type="number" min="0" step="any" placeholder="Quantity" required aria-label="Quantity">
         <span id="pantry-unit" class="unit"></span>
         <button class="btn primary">Save</button>
       </form>
-    </div>
+    </details>
     <div id="pantry-list" style="margin-top:1.2rem"></div>
   </section>
 
   <section id="tab-learn" class="tab" hidden>
-    <div class="page-head"><span class="ico t-mint">📚</span><div><h2>Learn about food</h2><p>What is in your fruit, vegetables and staples: the benefits, and who should take care.</p></div></div>
-    <div class="notice">⚕️ <b>General information, not medical advice.</b> Ask your doctor, nurse or dietitian what suits <i>you</i>, especially with a health condition, allergy, pregnancy or medicines.</div>
-    <div class="toolbar learn-bar">
-      <input id="learn-search" type="search" placeholder="🔍 Search foods (try dodo, avoka, beans…)" aria-label="Search foods">
-      <div class="seg" id="learn-mode" role="group" aria-label="Foods or guides"><button type="button" data-mode="foods" class="on">🍎 Foods</button><button type="button" data-mode="guides">📖 Guides</button></div>
+    <div class="learn-hero">
+      <div class="lh-text">
+        <p class="eyebrow-l">Learn</p>
+        <h2>Know what's on your plate</h2>
+        <p>Fruit, vegetables and staples: what's inside them, what they do for you, and who should take care.</p>
+      </div>
+      <div class="lh-art" aria-hidden="true">
+        <span class="lh-tile t1"><svg class="ic xl"><use href="#i-apple"/></svg></span>
+        <span class="lh-tile t2"><svg class="ic xl"><use href="#i-carrot"/></svg></span>
+        <span class="lh-tile t3"><svg class="ic xl"><use href="#i-wheat"/></svg></span>
+        <span class="lh-tile t4"><svg class="ic xl"><use href="#i-bean"/></svg></span>
+      </div>
     </div>
-    <div id="food-kinds" class="chips pills-row" role="group" aria-label="Food type"></div>
+    <details class="safe-note">
+      <summary><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>General information, not medical advice</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <p>Ask your doctor, nurse or dietitian what suits <i>you</i>, especially with a health condition, allergy, pregnancy or medicines.</p>
+    </details>
+    <div class="ad-rotator-host" data-ad-rotator data-placement="learn"></div>
+
+    <div id="featured" class="featured" hidden></div>
+
+    <div class="learn-controls">
+      <label class="searchbox"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="learn-search" type="search" placeholder="Search foods, like dodo, avoka or beans" aria-label="Search foods"></label>
+      <div class="mode-tabs" id="learn-mode" role="group" aria-label="Foods or guides"><button type="button" data-mode="foods" class="on">Foods</button><button type="button" data-mode="guides">Guides</button></div>
+    </div>
+    <div id="food-kinds" class="kind-tiles" role="group" aria-label="Food type"></div>
     <div id="foods" class="grid foods"></div>
     <div id="guides" class="grid foods" hidden></div>
   </section>
 
   <section id="tab-profile" class="tab" hidden>
-    <div class="page-head"><span class="ico t-pink">🩺</span><div><h2>Health profile</h2><p>Choose a focus only if a doctor, nurse or dietitian recommended it.</p></div></div>
-    <div class="notice red">Selecting a focus filters meals. It does <b>not</b> diagnose anything, and it doesn't replace your clinician's plan. Never change or stop medicines because of a meal. For serious allergies, always read ingredient labels yourself.</div>
+    <div class="page-head"><span class="ico t-pink"><svg class="ic lg" aria-hidden="true"><use href="#i-heart"/></svg></span><div><h2>Health profile</h2><p>Choose a focus only if a doctor, nurse or dietitian recommended it.</p></div></div>
+    <details class="safe-note warn" open>
+      <summary><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg><span>This does not diagnose anything</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <p>Selecting a focus filters meals. It doesn't replace your clinician's plan. Never change or stop medicines because of a meal. For serious allergies, always read ingredient labels yourself.</p>
+    </details>
     <form id="profile-form" class="stack">
       <div class="panel-card t-pink"><h3>Dietary focus</h3><p>Tap to select. You can pick more than one, or none.</p>
         <div id="profile-focuses" class="checks"></div></div>
@@ -116,7 +144,7 @@
 
 <div id="modal" class="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-label="Recipe details">
-    <button class="close" id="modal-close" aria-label="Close">×</button>
+    <button class="close" id="modal-close" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
     <div id="modal-body"></div>
   </div>
 </div>

@@ -6,7 +6,7 @@
 {% block content %}
 
 <div class="announce" id="announce">
-  <span>🌿 <b>Know what's on your plate.</b> Meals from what you already have, plus the benefits and cautions of everyday foods. <a href="#how">See how →</a></span>
+  <span><svg class="ic " aria-hidden="true"><use href="#i-sprout"/></svg> <b>Know what's on your plate.</b> Meals from what you already have, plus the benefits and cautions of everyday foods. <a href="#how">See how →</a></span>
   <button id="announce-close" aria-label="Dismiss announcement">×</button>
 </div>
 
@@ -18,7 +18,7 @@
         <li class="has-dd">
           <button id="dd-toggle" aria-expanded="false" aria-haspopup="true">Meals for you <span class="caret">▾</span></button>
           <div class="dd" id="dd-menu">
-            {% for f in focuses %}<a href="#find" data-focus="{{ f.slug }}"><span>{{ f.icon }}</span> {{ f.name }}</a>{% endfor %}
+            {% for f in focuses %}<a href="#find" data-focus="{{ f.slug }}"><span>{% include "kits/_ficon.html" %}</span> {{ f.name }}</a>{% endfor %}
             <a href="#find" data-focus="all" class="all">Browse all meals →</a>
           </div>
         </li>
@@ -45,10 +45,8 @@
 <!-- ============================================================ HERO -->
 <section class="hero2">
   <div class="hero2-card">
-    <span class="float f1" aria-hidden="true">🍠</span><span class="float f2" aria-hidden="true">🥑</span>
-    <span class="float f3" aria-hidden="true">🐟</span><span class="float f4" aria-hidden="true">🍌</span>
-    <span class="float f5" aria-hidden="true">🫘</span><span class="float f6" aria-hidden="true">🍆</span>
-    <span class="float f7" aria-hidden="true">🥛</span><span class="float f8" aria-hidden="true">🍅</span>
+    <span class="float sticker hs1" aria-hidden="true"><svg class="ic lg" aria-hidden="true"><use href="#i-carrot"/></svg></span><span class="float sticker hs2" aria-hidden="true"><svg class="ic lg" aria-hidden="true"><use href="#i-apple"/></svg></span>
+    <span class="float sticker hs3" aria-hidden="true"><svg class="ic lg" aria-hidden="true"><use href="#i-fish"/></svg></span><span class="float sticker hs4" aria-hidden="true"><svg class="ic lg" aria-hidden="true"><use href="#i-bean"/></svg></span>
     <div class="hero2-text">
       <p class="eyebrow-l">Home cooking · Local ingredients · Free to use</p>
       <h1>Healthy eating made <span class="hl">effortless</span></h1>
@@ -61,7 +59,7 @@
     </div>
     <div class="mock" aria-label="Example of a pantry match">
       <span class="mock-label">Example</span>
-      <div class="mock-head"><span class="mock-emoji">🍠</span><div><b>Isombe with Sweet Potato</b><small>Lunch · 45 min · 420 kcal</small></div></div>
+      <div class="mock-head"><span class="mock-emoji"><svg class="ic lg" aria-hidden="true"><use href="#i-bowl"/></svg></span><div><b>Isombe with Sweet Potato</b><small>Lunch · 45 min · 420 kcal</small></div></div>
       <div class="mock-row"><span>Pantry match</span><b>67%</b></div>
       <div class="mock-bar"><span style="--w:67%"></span></div>
       <ul class="mock-list">
@@ -76,6 +74,9 @@
   </div>
 </section>
 
+<!-- ============================================================ SPONSORS (rotating, right under the hero) -->
+<div class="sec tight ad-top"><div class="ad-rotator-host" data-ad-rotator data-placement="landing">{% include "kits/_ad_band.html" with ad=ads.0 %}</div></div>
+
 <!-- ============================================================ HOW IT WORKS (carousel) -->
 <section class="sec" id="how">
   <div class="sec-head reveal">
@@ -87,25 +88,25 @@
       <article class="slide s-pink">
         <div class="slide-text"><span class="num-l">01</span><h3>It starts with a few questions</h3>
           <p>Tell us the dietary focus your doctor or dietitian suggested (or none at all) and what you need to avoid, such as allergies.</p></div>
-        <div class="phone"><div class="bubble">🩺 Health focus</div><div class="bubble alt">Diabetes-friendly</div><div class="bubble">🚫 Avoid: groundnuts</div><div class="bubble alt">🥜 Allergy noted</div></div>
+        <div class="phone"><div class="bubble"><svg class="ic " aria-hidden="true"><use href="#i-heart"/></svg> Health focus</div><div class="bubble alt">Diabetes-friendly</div><div class="bubble"><svg class="ic " aria-hidden="true"><use href="#i-ban"/></svg> Avoid: groundnuts</div><div class="bubble alt"><svg class="ic " aria-hidden="true"><use href="#i-warn"/></svg> Allergy noted</div></div>
       </article>
       <article class="slide s-yellow">
         <div class="slide-text"><span class="num-l">02</span><h3>Add what's in your pantry</h3>
           <p>Sweet potatoes, beans, oil, onions. The more you tell us you already have, the less you need to find.</p></div>
-        <div class="phone"><div class="prow"><span>🍠 Sweet potato</span><b>500 g</b></div><div class="prow"><span>🧅 Onion</span><b>100 g</b></div><div class="prow"><span>🛢️ Cooking oil</span><b>200 ml</b></div><div class="prow"><span>🍅 Tomato</span><b>150 g</b></div></div>
+        <div class="phone"><div class="prow"><span>Sweet potato</span><b>500 g</b></div><div class="prow"><span>Onion</span><b>100 g</b></div><div class="prow"><span>Cooking oil</span><b>200 ml</b></div><div class="prow"><span>Tomato</span><b>150 g</b></div></div>
       </article>
       <article class="slide s-blue">
         <div class="slide-text"><span class="num-l">03</span><h3>Browse meals matched to you</h3>
           <p>Every meal shows how much of it you can already cook, plus what you'd still need and a rough cost.</p></div>
-        <div class="phone"><div class="pm"><b>🐟 Grilled Tilapia</b><div class="pm-bar"><span style="width:72%"></span></div><small>72% match</small></div><div class="pm"><b>🫘 Beans &amp; Dodo</b><div class="pm-bar"><span style="width:45%"></span></div><small>45% match</small></div><div class="pm"><b>🥣 Sorghum Bowl</b><div class="pm-bar"><span style="width:30%"></span></div><small>30% match</small></div></div>
+        <div class="phone"><div class="pm"><b><svg class="ic " aria-hidden="true"><use href="#i-fish"/></svg> Grilled Tilapia</b><div class="pm-bar"><span style="width:72%"></span></div><small>72% match</small></div><div class="pm"><b><svg class="ic " aria-hidden="true"><use href="#i-bean"/></svg> Beans &amp; Dodo</b><div class="pm-bar"><span style="width:45%"></span></div><small>45% match</small></div><div class="pm"><b><svg class="ic " aria-hidden="true"><use href="#i-bowl"/></svg> Sorghum Bowl</b><div class="pm-bar"><span style="width:30%"></span></div><small>30% match</small></div></div>
       </article>
       <article class="slide s-peach">
         <div class="slide-text"><span class="num-l">04</span><h3>Shop only the gaps, and learn as you cook</h3>
-          <p>Your shopping list holds just the missing ingredients. Copy it or send it on WhatsApp, then buy at your own market. Tap ℹ️ on any ingredient to read its benefits and cautions.</p></div>
+          <p>Your shopping list holds just the missing ingredients. Copy it or send it on WhatsApp, then buy at your own market. Tap the <svg class="ic " aria-hidden="true"><use href="#i-info"/></svg> on any ingredient to read its benefits and cautions.</p></div>
         <div class="phone"><div class="prow"><span>Cassava leaves</span><b>400 g</b></div><div class="prow"><span>Groundnuts</span><b>40 g</b></div><div class="prow tot"><span>Total</span><b>2,000 RWF</b></div><div class="pbtn">Send list on WhatsApp</div></div>
       </article>
     </div>
-    <div class="car-ctl"><button class="car-btn car-prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="car-btn car-next" aria-label="Next step">›</button></div>
+    <div class="car-ctl"><button class="car-btn car-prev" aria-label="Previous step"><svg class="ic left" aria-hidden="true"><use href="#i-chev"/></svg></button><div class="dots"></div><button class="car-btn car-next" aria-label="Next step"><svg class="ic right" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
   </div>
   <p class="note-l reveal"><b>Good to know:</b> the pantry match % only shows how many ingredients you already have. It is <u>not</u> a health score.</p>
 </section>
@@ -114,10 +115,10 @@
 <section class="sec tight" id="numbers">
   <div class="sec-head reveal"><h2>Real food. <em>Real Rwandan</em> flavours.</h2></div>
   <div class="stat-row">
-    <div class="stat-card c-pink reveal"><span class="badge">🍲 Meals</span><b class="big-n"><span class="count" data-count="{{ stats.meals }}">{{ stats.meals }}</span></b><p>ready-to-cook meal kits, each with a clear nutrition note</p></div>
-    <div class="stat-card c-green reveal d1"><span class="badge">🥬 Ingredients</span><b class="big-n"><span class="count" data-count="{{ stats.ingredients }}">{{ stats.ingredients }}</span></b><p>everyday and traditional ingredients with estimated prices</p></div>
-    <div class="stat-card c-yellow reveal d2"><span class="badge">🩺 Health focuses</span><b class="big-n"><span class="count" data-count="{{ stats.focuses }}">{{ stats.focuses }}</span></b><p>dietary focuses to filter meals by</p></div>
-    <div class="stat-card c-blue reveal d3"><span class="badge">⏱ Quick</span><b class="big-n"><span class="count" data-count="{{ stats.quick }}">{{ stats.quick }}</span></b><p>meals ready in 30 minutes or less</p></div>
+    <div class="stat-card c-pink reveal"><span class="badge"><svg class="ic " aria-hidden="true"><use href="#i-bowl"/></svg> Meals</span><b class="big-n"><span class="count" data-count="{{ stats.meals }}">{{ stats.meals }}</span></b><p>ready-to-cook meal kits, each with a clear nutrition note</p></div>
+    <div class="stat-card c-green reveal d1"><span class="badge"><svg class="ic " aria-hidden="true"><use href="#i-carrot"/></svg> Ingredients</span><b class="big-n"><span class="count" data-count="{{ stats.ingredients }}">{{ stats.ingredients }}</span></b><p>everyday and traditional ingredients with estimated prices</p></div>
+    <div class="stat-card c-yellow reveal d2"><span class="badge"><svg class="ic " aria-hidden="true"><use href="#i-heart"/></svg> Health focuses</span><b class="big-n"><span class="count" data-count="{{ stats.focuses }}">{{ stats.focuses }}</span></b><p>dietary focuses to filter meals by</p></div>
+    <div class="stat-card c-blue reveal d3"><span class="badge"><svg class="ic " aria-hidden="true"><use href="#i-clock"/></svg> Quick</span><b class="big-n"><span class="count" data-count="{{ stats.quick }}">{{ stats.quick }}</span></b><p>meals ready in 30 minutes or less</p></div>
   </div>
 </section>
 
@@ -148,22 +149,20 @@
   <div class="sec-head reveal"><h2>Know what's <em>on your plate</em></h2><p>Fruits, vegetables and staples: what they give you, and who should take care. Tap any card inside the app for the full page.</p></div>
   <div class="row-block reveal" data-carousel>
     <div class="row-head"><div><h3>From the food library</h3><p>Plain-language facts, with benefits and cautions side by side.</p></div>
-      <div class="car-ctl inline"><button class="car-btn car-prev" aria-label="Previous foods">‹</button><button class="car-btn car-next" aria-label="Next foods">›</button></div></div>
+      <div class="car-ctl inline"><button class="car-btn car-prev" aria-label="Previous foods"><svg class="ic left" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="car-btn car-next" aria-label="Next foods"><svg class="ic right" aria-hidden="true"><use href="#i-chev"/></svg></button></div></div>
     <div class="track cards">
       {% for f in learn_foods %}
       <a class="meal-card food-l" href="{{ cta_url }}" aria-label="{{ f.name }}">
-        <div class="meal-media tone-{{ f.kind }}"><span class="meal-emoji" aria-hidden="true">{{ f.emoji }}</span></div>
+        <div class="meal-media tone-{{ f.kind }}"><span class="meal-emoji" aria-hidden="true"><svg class="ic art" aria-hidden="true"><use href="#i-{{ f.icon }}"/></svg></span></div>
         <div class="meal-body"><h4>{{ f.name }}{% if f.kiny %} <small>· {{ f.kiny }}</small>{% endif %}</h4>
           <p class="meta">{{ f.summary }}</p>
-          {% if f.good %}<p class="fl good">✅ {{ f.good }}</p>{% endif %}{% if f.care %}<p class="fl warn">⚠️ {{ f.care }}</p>{% endif %}</div>
+          {% if f.good %}<p class="fl good"><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg> {{ f.good }}</p>{% endif %}{% if f.care %}<p class="fl warn"><svg class="ic " aria-hidden="true"><use href="#i-warn"/></svg> {{ f.care }}</p>{% endif %}</div>
       </a>{% endfor %}
     </div>
   </div>
 </section>
 
 <!-- ============================================================ BUDGET -->
-{% include "kits/_ad_band.html" with ad=ads.0 %}
-
 <section class="panel p-yellow reveal" id="budget">
   <div class="panel-in">
     <h2>Built around your <em>budget</em></h2>
@@ -173,14 +172,14 @@
         <h3>Big flavours. Small price tags.</h3>
         <p class="tiny-l">Estimated cost per serving, from average market prices</p>
         <ul class="price-list">
-          {% for c in cheapest %}<li><span class="pl-name">{{ c.emoji }} {{ c.title }}</span><span class="pl-bar"><i style="width:{{ c.bar }}%"></i></span><b>~{{ c.cost_label }}</b></li>{% endfor %}
+          {% for c in cheapest %}<li><span class="pl-name">{{ c.title }}</span><span class="pl-bar"><i style="width:{{ c.bar }}%"></i></span><b>~{{ c.cost_label }}</b></li>{% endfor %}
         </ul>
         <p class="tiny-l">RWF per serving. Prices are rough estimates and change by market and season.</p>
       </div>
       {% if example %}
       <div class="card-l ex">
         <span class="mock-label">Example</span>
-        <h3>{{ example.emoji }} {{ example.title }}</h3>
+        <h3>{{ example.title }}</h3>
         <p class="tiny-l">If you already had {{ example.have|join:", " }} at home…</p>
         <div class="ex-row"><span>Full ingredients ({{ example.servings }} servings)</span><b>{{ example.full }} RWF</b></div>
         <div class="ex-row save"><span>Already in your pantry</span><b>− {{ example.saved }} RWF</b></div>
@@ -198,7 +197,7 @@
     <h2>How we <em>stack up</em></h2>
     <p class="sub">Cook smarter, shop less, and understand your food. (General comparison; details vary by provider.)</p>
     <div class="cmp" role="table" aria-label="Comparison">
-      <div class="cmp-row head" role="row"><span></span><b class="us">🌿 NutriKits</b><b>Typical recipe website</b><b>Shopping without a plan</b></div>
+      <div class="cmp-row head" role="row"><span></span><b class="us">NutriKits</b><b>Typical recipe website</b><b>Shopping without a plan</b></div>
       <div class="cmp-row" role="row"><span>Uses what's already in your kitchen</span><i class="y">✓</i><i class="n">✕</i><i class="n">✕</i></div>
       <div class="cmp-row" role="row"><span>Meals filtered by health focus</span><i class="y">✓</i><i class="m">~</i><i class="n">✕</i></div>
       <div class="cmp-row" role="row"><span>Benefits and cautions of everyday foods</span><i class="y">✓</i><i class="m">~</i><i class="n">✕</i></div>
@@ -213,17 +212,17 @@
 <section class="sec" id="safety">
   <div class="safety2 reveal">
     <div class="safety-top">
-      <span class="s-ico">⚕️</span>
+      <span class="s-ico"><svg class="ic lg" aria-hidden="true"><use href="#i-shield"/></svg></span>
       <div><h2>Please read: using NutriKits safely</h2>
       <p><b>NutriKits is a cooking and shopping helper. It is not a medical service.</b> We don't diagnose conditions, prescribe treatment or replace your doctor, nurse or dietitian.</p></div>
     </div>
     <div class="safety-cards">
-      <div class="sc"><span>🩺</span><h3>Your doctor's advice comes first</h3><p>If a health professional has given you a specific plan (foods to avoid, portion sizes, calorie targets, medicines), follow that plan. If it differs from anything on this site, your doctor is right and the site is not.</p></div>
-      <div class="sc"><span>🏷️</span><h3>Health tags are not prescriptions</h3><p>A tag such as "Diabetes-friendly" or "Hypertension" means the meal follows general healthy-eating ideas for that goal. It does not mean the meal is right for <i>you</i>, and the nutrition note on each meal is general information, not personal medical advice.</p></div>
-      <div class="sc"><span>🚫</span><h3>Don't pick a focus to treat yourself</h3><p>Choose a health focus only if a health professional recommended it. Don't use this site to decide whether you have a condition, and never change or stop medicines (including insulin) because of a meal.</p></div>
-      <div class="sc"><span>🤰</span><h3>Take extra care if you…</h3><p>are pregnant or breastfeeding, are cooking for a baby or a child with a medical condition, have kidney or heart disease, or take several medicines (some foods affect certain medicines). Ask your clinic before changing what you eat.</p></div>
-      <div class="sc"><span>🥜</span><h3>Allergies and intolerances</h3><p>The "ingredients to avoid" list hides meals that contain the ingredient names you type in. It can't catch hidden ingredients, spelling differences or cross-contamination. For a serious allergy, always check every ingredient yourself.</p></div>
-      <div class="sc"><span>🔢</span><h3>Numbers are estimates</h3><p>Calories, quantities, prep times and prices are approximate. Always check real prices at your market.</p></div>
+      <details class="sc" open><summary><span><svg class="ic lg" aria-hidden="true"><use href="#i-heart"/></svg></span><h3>Your doctor's advice comes first</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>If a health professional has given you a specific plan (foods to avoid, portion sizes, calorie targets, medicines), follow that plan. If it differs from anything on this site, your doctor is right and the site is not.</p></details>
+      <details class="sc"><summary><span><svg class="ic lg" aria-hidden="true"><use href="#i-tag"/></svg></span><h3>Health tags are not prescriptions</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>A tag such as "Diabetes-friendly" or "Hypertension" means the meal follows general healthy-eating ideas for that goal. It does not mean the meal is right for <i>you</i>, and the nutrition note on each meal is general information, not personal medical advice.</p></details>
+      <details class="sc"><summary><span><svg class="ic lg" aria-hidden="true"><use href="#i-ban"/></svg></span><h3>Don't pick a focus to treat yourself</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Choose a health focus only if a health professional recommended it. Don't use this site to decide whether you have a condition, and never change or stop medicines (including insulin) because of a meal.</p></details>
+      <details class="sc"><summary><span><svg class="ic lg" aria-hidden="true"><use href="#i-baby"/></svg></span><h3>Take extra care if you…</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>are pregnant or breastfeeding, are cooking for a baby or a child with a medical condition, have kidney or heart disease, or take several medicines (some foods affect certain medicines). Ask your clinic before changing what you eat.</p></details>
+      <details class="sc"><summary><span><svg class="ic lg" aria-hidden="true"><use href="#i-warn"/></svg></span><h3>Allergies and intolerances</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>The "ingredients to avoid" list hides meals that contain the ingredient names you type in. It can't catch hidden ingredients, spelling differences or cross-contamination. For a serious allergy, always check every ingredient yourself.</p></details>
+      <details class="sc"><summary><span><svg class="ic lg" aria-hidden="true"><use href="#i-scale"/></svg></span><h3>Numbers are estimates</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>Calories, quantities, prep times and prices are approximate. Always check real prices at your market.</p></details>
     </div>
     <div class="warn-l"><b>Feeling unwell?</b> Don't wait for a meal to fix it. Contact your nearest health centre or hospital, or your local emergency service, especially for severe symptoms such as chest pain, difficulty breathing, fainting, or very high or low blood sugar.</div>
   </div>
@@ -246,7 +245,7 @@
 <!-- ============================================================ FINAL CTA -->
 <section class="cta-band reveal">
   <div class="cta-in">
-    <div class="cta-emojis" aria-hidden="true"><span>🍠</span><span>🥑</span><span>🐟</span><span>🫘</span></div>
+    <div class="cta-emojis" aria-hidden="true"><span><svg class="ic lg" aria-hidden="true"><use href="#i-carrot"/></svg></span><span><svg class="ic lg" aria-hidden="true"><use href="#i-apple"/></svg></span><span><svg class="ic lg" aria-hidden="true"><use href="#i-fish"/></svg></span><span><svg class="ic lg" aria-hidden="true"><use href="#i-bean"/></svg></span></div>
     <h2>Ready to dig in?</h2>
     <p>Create a free account, tell us what's in your kitchen, and see tonight's dinner.</p>
     <a class="lbtn solid big" href="{{ cta_url }}">{% if request.user.is_authenticated %}Open my kitchen{% else %}Get started free{% endif %}</a>
@@ -257,8 +256,8 @@
 <!-- ============================================================ TICKER + FOOTER -->
 <div class="ticker" aria-hidden="true">
   <div class="ticker-in">
-    {% for k, n in ticker %}<span>🌿 {{ k }} <small>({{ n }})</small></span>{% endfor %}
-    {% for k, n in ticker %}<span>🌿 {{ k }} <small>({{ n }})</small></span>{% endfor %}
+    {% for k, n in ticker %}<span>{{ k }} <small>({{ n }})</small></span>{% endfor %}
+    {% for k, n in ticker %}<span>{{ k }} <small>({{ n }})</small></span>{% endfor %}
   </div>
 </div>
 <footer class="lfoot">

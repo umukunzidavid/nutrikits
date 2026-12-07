@@ -68,3 +68,23 @@ export function initAccordions(root, { single = false } = {}) {
 
 /** Prevent the page behind a modal from scrolling. */
 export const lockScroll = (on) => document.body.classList.toggle("no-scroll", on);
+
+/** Illustrated icon from the sprite in _icons.html. */
+export const ic = (name, cls = "") => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+export const KIND_ICON = { fruit: "apple", vegetable: "carrot", grain: "wheat", legume: "bean", protein: "fish", dairy: "milk", other: "jar" };
+export const MEAL_ICON = { breakfast: "sunrise", lunch: "bowl", dinner: "moon", snack: "apple" };
+/** Pick a friendly icon for a health focus from its name. */
+export function focusIcon(f) {
+  if (f.icon_name) return f.icon_name;
+  const n = `${f.slug || ""} ${f.name || ""}`.toLowerCase();
+  const map = [["diabet|sugar", "drop"], ["pressure|hyper|heart|cardio|salt", "heart"], ["weight|loss", "scale"], ["muscle|protein|athlet", "muscle"], ["pregnan|mother|baby|child", "baby"], ["anaem|anemi|iron|blood", "drop"], ["gluten|allerg|vegan|vegetarian", "sprout"]];
+  for (const [rx, icon] of map) if (new RegExp(rx).test(n)) return icon;
+  return "leaf";
+}
+
+/** One expander: <button.acc-q> + panel. Wire up with initAccordions(root). */
+export const acc = (key, icon, title, sub, inner, open = false) => `
+  <div class="acc-item ${open ? "open" : ""}" data-key="${key}">
+    <button class="acc-q" aria-expanded="${open}"><span>${icon ? ic(icon) : ""}${esc(title)}${sub ? ` <span class="muted tiny">· ${esc(sub)}</span>` : ""}</span><i class="plus" aria-hidden="true">+</i></button>
+    <div class="acc-a"><div class="acc-in">${inner}</div></div>
+  </div>`;

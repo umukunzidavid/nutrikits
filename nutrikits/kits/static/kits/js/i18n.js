@@ -3,6 +3,9 @@
 (function () {
   const D = window.NK_RW; if (!D) return;
   const words = D.words, patterns = D.patterns, parts = D.parts;
+  // UI text no longer carries emoji, so also register every entry without its leading emoji/symbols.
+  const lead = /^[^\p{L}\p{N}"']+\s*/u;
+  for (const k of Object.keys(words)) { const a = k.replace(lead, ""), b = String(words[k]).replace(lead, ""); if (a && a !== k && !(a in words)) words[a] = b; }
   const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "CODE"]);
   const ATTRS = ["placeholder", "aria-label", "title", "alt"];
   const cache = new Map();

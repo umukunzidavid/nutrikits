@@ -1,6 +1,8 @@
 // Landing page interactions: menus, carousels, reveal-on-scroll, count-up, meal finder, FAQ accordion.
 import { $, $$, esc, countUp, reduceMotion } from "./ui.js";
 import { initCarousel } from "./carousel.js";
+import { mountAllRotators } from "./adrotator.js";
+mountAllRotators();
 
 let DATA = { recipes: [], focuses: [], cta_url: "/register/" };
 try { DATA = JSON.parse($("#landing-data").textContent); } catch (_) { /* page still works without the finder */ }
@@ -56,15 +58,15 @@ const chipsBox = $("#find-chips"), panel = $("#find-panel");
 let activeFocus = "all";
 
 function renderChips() {
-  const all = [{ slug: "all", name: "All meals", icon: "🍽️" }, ...DATA.focuses];
+  const all = [{ slug: "all", name: "All meals", icon_name: "bowl" }, ...DATA.focuses];
   chipsBox.innerHTML = all.map((f) =>
-    `<button class="fchip ${f.slug === activeFocus ? "on" : ""}" data-slug="${esc(f.slug)}" aria-pressed="${f.slug === activeFocus}">${f.icon} ${esc(f.name)}</button>`).join("");
+    `<button class="fchip ${f.slug === activeFocus ? "on" : ""}" data-slug="${esc(f.slug)}" aria-pressed="${f.slug === activeFocus}"><svg class="ic" aria-hidden="true"><use href="#i-${esc(f.icon_name)}"/></svg> ${esc(f.name)}</button>`).join("");
 }
 function renderPanel() {
   const focus = DATA.focuses.find((f) => f.slug === activeFocus);
   const list = DATA.recipes.filter((r) => activeFocus === "all" || r.focuses.some((f) => f.slug === activeFocus));
   const shown = list.slice(0, 4);
-  const title = focus ? `${focus.icon} ${esc(focus.name)}` : "🍽️ Every meal, one place";
+  const title = focus ? esc(focus.name) : "Every meal, one place";
   const blurb = focus ? esc(focus.description) : "Browse the full menu, then narrow it down by focus.";
   panel.innerHTML = `
     <div class="fp-main"><h3>${title}</h3><p>${blurb}</p>
@@ -73,7 +75,7 @@ function renderPanel() {
       <p class="tiny-l">A filter to help you browse. Not a diagnosis, and not a substitute for your doctor's advice.</p></div>
     <div class="fp-list">${shown.map((r, i) => `
       <a class="fp-item" style="animation-delay:${i * 60}ms" href="${esc(DATA.cta_url)}">
-        <span class="e">${r.cover ? `<img src="${esc(r.cover)}" alt="">` : esc(r.emoji)}</span>
+        <span class="e">${r.cover ? `<img src="${esc(r.cover)}" alt="">` : `<svg class="ic lg" aria-hidden="true"><use href="#i-${r.meal_type === "breakfast" ? "sunrise" : r.meal_type === "dinner" ? "moon" : r.meal_type === "snack" ? "apple" : "bowl"}"/></svg>`}</span>
         <span><b>${esc(r.title)}</b><small>${r.prep} min · ${r.kcal} kcal · ~${esc(r.cost_label)} RWF/serving</small></span></a>`).join("") ||
       `<p class="muted">No meals tagged for this focus yet.</p>`}</div>`;
 }

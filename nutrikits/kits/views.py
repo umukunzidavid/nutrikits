@@ -10,12 +10,14 @@ from django.contrib.auth.forms import UserCreationForm
 from django.db import transaction
 from django.conf import settings
 from django.db.models import F, Max
-from django.http import Http404, HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.csrf import ensure_csrf_cookie
+from django.core.cache import cache
+from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
+from .models import KIND_ICONS
 from .models import (
     Advertisement,
     HealthFocus,
@@ -104,6 +106,7 @@ def food_to_dict(f, full=False, lang="en"):
         "kind": f.kind, "emoji": f.emoji,
         "summary": tr(f, "summary", lang), "photo": f.photo.url if f.photo else None, "reviewed_by": f.reviewed_by,
         "nutrients": [x.strip() for x in tr(f, "nutrients", lang).split(",") if x.strip()],
+        "n_benefits": len(lines(tr(f, "benefits", lang))), "n_cautions": len(lines(tr(f, "cautions", lang))),
         "in_recipes": f.ingredient.recipe_items.filter(recipe__is_published=True).count() if f.ingredient_id else 0,
     }
     if full:
@@ -177,11 +180,22 @@ def live_ads(placement):
     return ads
 
 
-def count_impressions(ads):
-    """Record that these ads were shown (counted when the page or feed is served)."""
-    ids = [a.id for a in ads]
-    if ids:
-        Advertisement.objects.filter(pk__in=ids).update(impressions=F("impressions") + 1)
+def ad_shares(placement):
+    """{ad id: percent of the rotation} for the ads live on a placement. Shares add up to about 100."""
+    ads = live_ads(placement)
+    total = sum(a.weight for a in ads) or 1
+    return {a.id: round(100 * a.weight / total) for a in ads}
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def ad_seen(request, pk):
+    """Called by the page when a sponsor card is actually on screen. Throttled so reloads and bots can't inflate it."""
+    ip = request.META.get("REMOTE_ADDR", "")
+    key = f"adseen:{pk}:{ip}:{hash(request.META.get('HTTP_USER_AGENT', '')) % 100000}"
+    if cache.add(key, 1, timeout=20):
+        Advertisement.objects.filter(pk=pk, is_active=True).update(impressions=F("impressions") + 1)
+    return HttpResponse(status=204)
 
 
 def ads_contact():
@@ -200,6 +214,7 @@ def ad_to_dict(a):
         "headline": a.headline,
         "text": a.text,
         "image": a.image.url if a.image else None,
+        "weight": a.weight,
         "cta_label": a.cta_label,
         "go": reverse("ad_go", args=[a.id]),
     }
@@ -214,13 +229,14 @@ def ad_go(request, pk):
     return HttpResponseRedirect(ad.link_url)
 
 
-@api_login_required
 def api_ads(request):
+    """Public. All live ads for a placement with their share of the rotation; the page does the rotating and reports views."""
     placement = request.GET.get("placement")
     placement = placement if placement in ("landing", "portal", "learn") else "portal"
-    shown = live_ads(placement)[:2]
-    count_impressions(shown)
-    return JsonResponse({"ads": [ad_to_dict(a) for a in shown], "contact": ads_contact()})
+    ads = live_ads(placement)[:8]
+    shares = ad_shares(placement)
+    out = [dict(ad_to_dict(a), share=shares.get(a.id, 0)) for a in ads]
+    return JsonResponse({"ads": out, "contact": ads_contact()})
 
 
 def ad_admin_dict(a):
@@ -228,6 +244,7 @@ def ad_admin_dict(a):
     d.update(
         link_url=a.link_url, placement=a.placement, is_active=a.is_active, live=a.is_live(), clicks=a.clicks,
         impressions=a.impressions, ctr=a.ctr,
+        shares={p: ad_shares(p).get(a.id) for p in ('landing', 'portal', 'learn') if a.placement in (p, 'both')},
         starts_on=a.starts_on.isoformat() if a.starts_on else "", ends_on=a.ends_on.isoformat() if a.ends_on else "",
     )
     return d
@@ -267,11 +284,15 @@ def api_admin_ads(request):
         ad.cta_label = (f.get("cta_label", "").strip() or "Learn more")[:24]
         ad.placement = f.get("placement") if f.get("placement") in dict(Advertisement.PLACEMENTS) else "both"
         ad.is_active = f.get("is_active", "1") not in ("0", "false", "")
+        try:
+            ad.weight = min(100, max(1, int(f.get("weight") or ad.weight or 10)))
+        except ValueError:
+            return JsonResponse({"error": "Weight must be a number from 1 to 100"}, status=400)
         ad.starts_on, ad.ends_on = dates["starts_on"], dates["ends_on"]
         if upload:
             if ad.image:
                 ad.image.delete(save=False)
-            ad.image = upload
+            ad.image = tidy_ad_image(upload)
         elif f.get("remove_image") and ad.image:
             ad.image.delete(save=False)
             ad.image = None
@@ -301,7 +322,7 @@ def learn_foods(limit=10, lang="en"):
             continue
         seen[f.kind] = seen.get(f.kind, 0) + 1
         picked.append({"name": (f.kinyarwanda_name or f.name) if lang == "rw" else f.name, "kiny": f.name if lang == "rw" and f.kinyarwanda_name else (f.kinyarwanda_name if lang != "rw" else ""),
-                       "kind": f.kind, "emoji": f.emoji, "summary": tr(f, "summary", lang),
+                       "kind": f.kind, "emoji": f.emoji, "icon": KIND_ICONS.get(f.kind, "jar"), "summary": tr(f, "summary", lang),
                        "good": first(tr(f, "benefits", lang)), "care": first(tr(f, "cautions", lang))})
     return picked[:limit]
 
@@ -329,7 +350,7 @@ def landing(request):
                 "cover": images[0].image.url if images else None,
                 "cost_pp": per_serving,
                 "cost_label": f"{per_serving:,}",
-                "focuses": [{"slug": f.slug, "name": tr(f, "name", lang), "icon": f.icon} for f in r.health_focuses.all()],
+                "focuses": [{"slug": f.slug, "name": tr(f, "name", lang), "icon": f.icon, "icon_name": f.icon_name} for f in r.health_focuses.all()],
                 "_items": items,
                 "_servings": r.base_servings,
                 "_total": total,
@@ -379,8 +400,7 @@ def landing(request):
     public = [{k: v for k, v in c.items() if not k.startswith("_")} for c in cards]
     cta_url = reverse("portal") if request.user.is_authenticated else reverse("register")
 
-    shown = live_ads("landing")[:1]
-    count_impressions(shown)
+    shown = live_ads("landing")[:1]  # first ad is only the no-JavaScript fallback; the page rotates them all
     return render(
         request,
         "kits/landing.html",
@@ -403,7 +423,7 @@ def landing(request):
             "landing_data": {
                 "cta_url": cta_url,
                 "recipes": public,
-                "focuses": [{"slug": f.slug, "name": tr(f, "name", lang), "icon": f.icon, "description": tr(f, "description", lang)} for f in focuses],
+                "focuses": [{"slug": f.slug, "name": tr(f, "name", lang), "icon": f.icon, "icon_name": f.icon_name, "description": tr(f, "description", lang)} for f in focuses],
             },
         },
     )
@@ -456,7 +476,7 @@ def api_meta(request):
     return JsonResponse(
         {
             "focuses": [
-                {"id": f.id, "slug": f.slug, "name": tr(f, "name", lang_of(request)), "icon": f.icon, "description": tr(f, "description", lang_of(request))}
+                {"id": f.id, "slug": f.slug, "name": tr(f, "name", lang_of(request)), "icon": f.icon, "icon_name": f.icon_name, "description": tr(f, "description", lang_of(request))}
                 for f in HealthFocus.objects.all()
             ],
             "meal_types": [{"value": v, "label": l} for v, l in Recipe.MEAL_TYPES],
@@ -729,6 +749,25 @@ def check_image(f):
     if fmt not in ("JPEG", "PNG", "WEBP"):
         return "Photos must be JPG, PNG or WebP"
     return None
+
+
+def tidy_ad_image(upload):
+    """Straighten phone photos, shrink to at most 1000px wide and re-save, so every ad loads fast and looks the same."""
+    from io import BytesIO
+
+    from django.core.files.base import ContentFile
+    from PIL import Image, ImageOps
+
+    img = ImageOps.exif_transpose(Image.open(upload))
+    img.thumbnail((1000, 1000))
+    buf = BytesIO()
+    if img.mode in ("RGBA", "LA", "P"):
+        img.convert("RGBA").save(buf, "PNG", optimize=True)
+        ext = ".png"
+    else:
+        img.convert("RGB").save(buf, "JPEG", quality=85, optimize=True)
+        ext = ".jpg"
+    return ContentFile(buf.getvalue(), name="ad" + ext)
 
 
 def check_video(f):

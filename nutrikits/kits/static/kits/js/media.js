@@ -1,5 +1,6 @@
 // Recipe media: stacked photo slider, hover-to-play video previews, sponsored cards.
-import { $, $$, esc, reduceMotion } from "./ui.js";
+import { $, $$, esc, reduceMotion, ic, MEAL_ICON } from "./ui.js";
+const mealArt = (r) => ic(MEAL_ICON[r.meal_type] ?? "bowl", "art");
 
 const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 const saveData = !!navigator.connection?.saveData;
@@ -63,14 +64,14 @@ const stackImgs = (images, title) => images.slice(0, 8).map((im, k) =>
 export function cardMedia(r) {
   const n = r.images.length;
   let pic;
-  if (n === 0) pic = `<span class="remoji" aria-hidden="true">${esc(r.emoji)}</span>`;
+  if (n === 0) pic = `<span class="remoji" aria-hidden="true">${mealArt(r)}</span>`;
   else if (n === 1) pic = `<img src="${esc(r.images[0].url)}" alt="" loading="lazy">`;
   else pic = `<div class="stk">${stackImgs(r.images, r.title)}</div>`;
-  const badges = [n > 1 ? `<span>📷 ${n}</span>` : "", r.video ? `<span>▶ Video</span>` : ""].join("");
+  const badges = [n > 1 ? `<span>${ic("camera", "sm")} ${n}</span>` : "", r.video ? `<span>${ic("play", "sm")} Video</span>` : ""].join("");
   return `${pic}
     ${badges ? `<div class="mbadges">${badges}</div>` : ""}
     ${n > 1 ? `<div class="sdots" aria-hidden="true">${r.images.slice(0, 5).map((_, k) => `<i class="${k === 0 ? "on" : ""}"></i>`).join("")}</div>` : ""}
-    ${r.video && canHover ? `<span class="hvid-hint" aria-hidden="true">▶</span>` : ""}`;
+    ${r.video && canHover ? `<span class="hvid-hint" aria-hidden="true">${ic("play")}</span>` : ""}`;
 }
 export const cardMediaClass = (r) => (r.images.length > 1 ? "stack" : "");
 
@@ -133,7 +134,7 @@ export function bindCardMedia(root, recipes) {
 
 /* ------------------------------------------------------------ modal gallery */
 export function galleryHTML(r) {
-  if (!r.images.length) return `<div class="mhead tone-${esc(r.meal_type)}"><span class="big-emoji" aria-hidden="true">${esc(r.emoji)}</span></div>`;
+  if (!r.images.length) return `<div class="mhead tone-${esc(r.meal_type)}"><span class="big-emoji" aria-hidden="true">${mealArt(r)}</span></div>`;
   const many = r.images.length > 1;
   const thumbs = many
     ? `<div class="thumbs">${r.images.map((i, n) =>
@@ -141,7 +142,7 @@ export function galleryHTML(r) {
   return `<div class="gallery">
     <div class="gal-stage ${many ? "" : "single"}" aria-roledescription="carousel" aria-label="Photos of ${esc(r.title)}">
       <div class="stk">${stackImgs(r.images, r.title)}</div>
-      ${many ? `<button class="gal-nav prev" aria-label="Previous photo">‹</button><button class="gal-nav next" aria-label="Next photo">›</button>
+      ${many ? `<button class="gal-nav prev" aria-label="Previous photo">${ic("chev", "left")}</button><button class="gal-nav next" aria-label="Next photo">${ic("chev", "right")}</button>
       <span class="gal-count" aria-live="polite">1 / ${r.images.length}</span>` : ""}
     </div>${thumbs}</div>`;
 }
@@ -179,26 +180,26 @@ export function bindGallery(root) {
 const trackClick = 'target="_blank" rel="sponsored noopener"';
 
 export function adCard(ad) {
-  return `<a class="rcard adcard pop" href="${esc(ad.go)}" ${trackClick} aria-label="Sponsored: ${esc(ad.headline)}">
-    <div class="rmedia">${ad.image ? `<img src="${esc(ad.image)}" alt="" loading="lazy">` : `<span class="remoji ad-mark-big" aria-hidden="true">📣</span>`}</div>
+  return `<a class="rcard adcard pop" data-ad-id="${ad.id}" href="${esc(ad.go)}" ${trackClick} aria-label="Sponsored: ${esc(ad.headline)}">
+    <div class="rmedia">${ad.image ? `<img data-ad-img src="${esc(ad.image)}" alt="" loading="lazy">` : `<span class="remoji ad-mark-big" aria-hidden="true">${ic("megaphone", "art")}</span>`}</div>
     <div class="rbody">
       <span class="ad-tag">Sponsored · ${esc(ad.sponsor)}</span>
       <h3>${esc(ad.headline)}</h3>
       ${ad.text ? `<div class="meta">${esc(ad.text)}</div>` : ""}
       <p class="tiny muted">Not medical advice or a doctor's recommendation.</p>
-      <span class="btn small primary">${esc(ad.cta_label)} →</span>
+      <span class="btn small primary">${esc(ad.cta_label)} ${ic("arrow", "sm")}</span>
     </div></a>`;
 }
 
 export function adPlaceholder(contact) {
   const links = [
-    contact.email ? `<a class="contact-btn primary" href="mailto:${esc(contact.email)}?subject=Advertising%20on%20NutriKits">✉️ Email us</a>
+    contact.email ? `<a class="contact-btn primary" href="mailto:${esc(contact.email)}?subject=Advertising%20on%20NutriKits">${ic("mail")} Email us</a>
       <span class="contact-addr">${esc(contact.email)}</span><button type="button" class="contact-btn" data-copy="${esc(contact.email)}">Copy email</button>` : "",
-    contact.whatsapp ? `<a class="contact-btn" href="https://wa.me/${esc(contact.whatsapp)}?text=Hello%2C%20I%20would%20like%20to%20advertise%20on%20NutriKits." target="_blank" rel="noopener">💬 WhatsApp</a>` : "",
-    contact.phone ? `<a class="contact-btn" href="tel:${esc(contact.phone)}">📞 ${esc(contact.phone)}</a>` : "",
+    contact.whatsapp ? `<a class="contact-btn" href="https://wa.me/${esc(contact.whatsapp)}?text=Hello%2C%20I%20would%20like%20to%20advertise%20on%20NutriKits." target="_blank" rel="noopener">${ic("chat")} WhatsApp</a>` : "",
+    contact.phone ? `<a class="contact-btn" href="tel:${esc(contact.phone)}">${ic("phone")} ${esc(contact.phone)}</a>` : "",
   ].join("");
   return `<div class="rcard adcard ad-empty pop">
-    <div class="rmedia"><span class="remoji ad-mark-big" aria-hidden="true">📣</span></div>
+    <div class="rmedia"><span class="remoji ad-mark-big" aria-hidden="true">${ic("megaphone", "art")}</span></div>
     <div class="rbody">
       <span class="ad-tag">Advertise here</span>
       <h3>Reach Rwandan home cooks</h3>

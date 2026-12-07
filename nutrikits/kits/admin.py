@@ -48,7 +48,7 @@ class RecipeAdmin(admin.ModelAdmin):
 
 @admin.register(Advertisement)
 class AdvertisementAdmin(admin.ModelAdmin):
-    list_display = ("sponsor", "headline", "placement", "is_active", "starts_on", "ends_on", "impressions", "clicks")
+    list_display = ("sponsor", "headline", "placement", "weight", "is_active", "starts_on", "ends_on", "impressions", "clicks")
     list_filter = ("placement", "is_active")
 
 

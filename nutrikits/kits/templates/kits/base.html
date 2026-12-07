@@ -13,9 +13,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'kits/css/app.css' %}">
   {% block head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'kits/css/ux.css' %}">
   <link rel="stylesheet" href="{% static 'kits/css/dark.css' %}">
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
+{% include "kits/_icons.html" %}
 {% block content %}{% endblock %}
 <div id="toasts" aria-live="polite"></div>
 <script src="{% static 'kits/js/prefs.js' %}" defer></script>

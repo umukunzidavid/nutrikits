@@ -1,0 +1,137 @@
+/* NutriKits Rwanda: calmer, more human layer on top of app.css (illustrated icons, expanders, finder, Learn). */
+:root { --lilac: #e6e0f6; --sand: #f1ece0; }
+html[data-theme="dark"] { --lilac: #2c2840; --sand: #262e29; }
+
+/* tones are flat pastel, like the icon set */
+.tone-fruit { background: var(--pink); } .tone-vegetable { background: var(--mint); } .tone-grain { background: var(--yellow); }
+.tone-legume { background: var(--peach); } .tone-protein { background: var(--blue); } .tone-dairy { background: var(--lilac); } .tone-other { background: var(--sand); }
+
+/* big art icons that replace the emoji artwork */
+.ic.art { width: 4.4rem; height: 4.4rem; transition: transform .4s var(--ease); }
+.remoji .ic, .big-emoji .ic { width: 4.6rem; height: 4.6rem; }
+.rcard:hover .remoji .ic, .fcard:hover .fpic .ic { transform: scale(1.1) rotate(-4deg); }
+.ic.left { transform: rotate(90deg); } .ic.right { transform: rotate(-90deg); }
+.btn .ic, .chip .ic, .pill .ic { width: 1.15em; height: 1.15em; }
+.ic.chev { width: 1.1em; height: 1.1em; transition: transform .2s; margin-left: auto; }
+
+/* tabs */
+.tabs .ti { display: inline-grid; } .tabs .ti .ic { width: 1.3rem; height: 1.3rem; }
+html[data-theme="light"] .tabs button.active .ic, .tabs button.active .ic { --ic-line: #14352a; }
+.tabs button.active .ic { filter: none; }
+
+/* greeting (replaces the loud green hero) */
+.greet { display: flex; justify-content: space-between; align-items: center; gap: 1.2rem; flex-wrap: wrap; margin: .4rem 0 1rem; }
+.greet h1 { margin: 0 0 .2rem; } .greet p { margin: 0; max-width: 46ch; }
+.gstats { display: flex; gap: .6rem; }
+.gstat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: .6rem .9rem; display: grid; justify-items: center; min-width: 96px; text-align: center; }
+.gstat b { font: 700 1.5rem Fraunces, serif; line-height: 1; margin-top: .2rem; } .gstat span { font-size: .74rem; color: var(--muted); }
+
+/* one-line safety note that expands */
+.safe-note { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 0 0 1rem; font-size: .88rem; }
+.safe-note summary, .add-pantry summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .6rem; padding: .6rem .9rem; font-weight: 600; }
+.safe-note summary::-webkit-details-marker, .add-pantry summary::-webkit-details-marker { display: none; }
+.safe-note[open] .chev, .add-pantry[open] .chev { transform: rotate(180deg); }
+.safe-note p { margin: 0; padding: 0 .9rem .8rem 2.9rem; color: var(--muted); }
+.safe-note.warn { border-color: #f0c9c4; }
+.add-pantry { padding: 0; } .add-pantry summary { font-family: Fraunces, serif; font-size: 1.05rem; } .add-pantry > :not(summary) { margin-left: 1rem; margin-right: 1rem; } .add-pantry form { margin-bottom: 1rem !important; }
+
+.sect-title { margin: 1.4rem 0 .6rem; font-size: 1.35rem; }
+
+/* the finder: search, filters, chips in one card */
+.finder { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: .8rem; box-shadow: var(--shadow); margin-bottom: .8rem; }
+.finder .toolbar { background: none; border: 0; box-shadow: none; padding: 0; margin: 0 0 .6rem; grid-template-columns: 1fr auto auto; }
+.searchbox { position: relative; display: block; }
+.searchbox .ic { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.searchbox input[type=search] { padding: .8rem 1rem .8rem 2.8rem; border: 1.5px solid var(--line); border-radius: 999px; background: var(--bg); font-size: 1rem; }
+.frow { display: flex; align-items: center; gap: .7rem; padding: .3rem 0; }
+.flabel { flex: 0 0 5.4rem; font-size: .78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.scroll-row { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: .4rem; scrollbar-width: none; padding: .2rem 0; margin: 0; flex: 1; min-width: 0; }
+.scroll-row::-webkit-scrollbar { display: none; } .scroll-row .chip { flex: 0 0 auto; }
+.scroll-row .sep { flex: 0 0 1px; height: 22px; background: var(--line); }
+.fpanel { margin-top: .6rem; border-top: 1px dashed var(--line); padding-top: .8rem; }
+.fgroup h4 { display: flex; align-items: center; gap: .4rem; font-size: .88rem; margin: 0 0 .4rem; }
+.fchecks { display: flex; gap: 1.2rem; flex-wrap: wrap; }
+.active-filters { margin: 0 0 .4rem; }
+
+/* recipe cards: less text, same information (details live in the meal view) */
+.rcard .tags { margin: 0; } .rcard .rbody { gap: .45rem; }
+.rcard .rtime .ic, .rcard .mbadges .ic { width: 1em; height: 1em; vertical-align: -.15em; }
+.mbadges span { display: inline-flex; align-items: center; gap: .25rem; }
+.hvid-hint .ic { width: 2.6rem; height: 2.6rem; }
+.gal-nav .ic { width: 1.4rem; height: 1.4rem; }
+.modal-card .close .ic { transform: rotate(45deg); width: 1.4rem; height: 1.4rem; }
+.pill .ic, .mchips .ic { margin-right: .15rem; }
+.sech { display: flex; align-items: center; gap: .5rem; }
+
+/* pantry tiles */
+.ptile .pe { display: grid; place-items: center; } .ptile .pe .ic { width: 2rem; height: 2rem; }
+.empty .big-e .ic { width: 3.4rem; height: 3.4rem; }
+
+/* ---------- Learn ---------- */
+.learn-hero { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; background: var(--mint); border-radius: 28px; padding: clamp(1.2rem, 3vw, 2rem); margin: .4rem 0 1rem; overflow: hidden; position: relative; }
+.learn-hero h2 { font-size: clamp(1.6rem, 3.6vw, 2.4rem); margin: .1rem 0 .4rem; } .learn-hero p { margin: 0; max-width: 44ch; }
+.lh-art { display: flex; gap: .6rem; transform: rotate(-4deg); }
+.lh-tile { width: 84px; height: 104px; border-radius: 22px; display: grid; place-items: center; box-shadow: var(--shadow); animation: bob 6s ease-in-out infinite; }
+.lh-tile.t1 { background: var(--pink); } .lh-tile.t2 { background: var(--peach); animation-delay: -1.5s; margin-top: 1rem; } .lh-tile.t3 { background: var(--yellow); animation-delay: -3s; } .lh-tile.t4 { background: var(--blue); animation-delay: -4.5s; margin-top: 1rem; }
+.featured { display: grid; grid-template-columns: auto 1fr; gap: 1.2rem; align-items: center; border-radius: 24px; padding: 1.1rem 1.3rem; margin: 0 0 1.2rem; border: 1.5px solid var(--ic-line); box-shadow: 4px 4px 0 var(--ic-line); }
+.featured .fart { width: 110px; height: 110px; border-radius: 24px; background: rgba(255, 255, 255, .55); display: grid; place-items: center; }
+.featured .fart .ic { width: 4.6rem; height: 4.6rem; }
+html[data-theme="dark"] .featured .fart { background: rgba(0, 0, 0, .22); }
+.featured .flab { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+.featured h3 { font-size: 1.5rem; margin: .1rem 0; } .featured p { margin: .2rem 0 .7rem; max-width: 56ch; }
+.learn-controls { display: grid; grid-template-columns: 1fr auto; gap: .8rem; align-items: center; margin-bottom: .8rem; }
+.mode-tabs { display: flex; background: var(--sand); border-radius: 999px; padding: 4px; }
+.mode-tabs button { border: 0; background: transparent; font: inherit; font-weight: 600; padding: .55rem 1.2rem; border-radius: 999px; cursor: pointer; color: var(--muted); }
+.mode-tabs button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.kind-tiles { display: flex; gap: .6rem; overflow-x: auto; padding: .2rem .1rem .8rem; scrollbar-width: none; }
+.kind-tiles::-webkit-scrollbar { display: none; }
+.ktile { flex: 0 0 auto; display: grid; justify-items: center; gap: .1rem; min-width: 92px; padding: .7rem .8rem; border-radius: 20px; border: 2px solid transparent; cursor: pointer; font: inherit; color: var(--ink); transition: transform .2s var(--ease), border-color .2s; }
+.ktile:hover { transform: translateY(-3px); } .ktile.on { border-color: var(--ic-line); box-shadow: 3px 3px 0 var(--ic-line); }
+.ktile .ic { width: 2.2rem; height: 2.2rem; } .ktile b { font-size: .86rem; } .ktile small { color: var(--muted); font-size: .72rem; }
+.fcard { border-radius: 22px; }
+.fcard .fpic { height: 104px; } .fcard .fpic .ic { width: 3.6rem; height: 3.6rem; }
+.fcard .fbody p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fmeta { display: flex; flex-wrap: wrap; gap: .8rem; font-size: .78rem; color: var(--muted); margin-top: .3rem; }
+.fmeta span { display: inline-flex; align-items: center; gap: .3rem; } .fmeta .ic { width: 1.1rem; height: 1.1rem; }
+.rich { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.food-head .big-emoji .ic { width: 5.2rem; height: 5.2rem; }
+
+/* expanders inside the food view reuse .acc */
+.acc-q .ic { margin-right: .5rem; }
+@media (max-width: 760px) {
+  .flabel { display: none; } .finder .toolbar { grid-template-columns: 1fr 1fr; } .finder .searchbox { grid-column: 1 / -1; }
+  .learn-hero .lh-art { display: none; } .learn-controls { grid-template-columns: 1fr; }
+  .featured { grid-template-columns: 1fr; } .featured .fart { width: 80px; height: 80px; }
+  .gstats { width: 100%; } .gstat { flex: 1; min-width: 0; }
+  .tabs .ti .ic { width: 1.5rem; height: 1.5rem; }
+}
+.pp { display: inline-block; width: .7rem; height: .8rem; border-left: 3px solid currentColor; border-right: 3px solid currentColor; }
+.adrot-pause.paused .pp { border: 0; border-left: .7rem solid currentColor; border-top: .4rem solid transparent; border-bottom: .4rem solid transparent; width: 0; height: 0; }
+.ad-mark .ic.art { width: 2.4rem; height: 2.4rem; }
+.safe-line { display: flex; gap: .6rem; align-items: flex-start; font-size: .84rem; color: var(--muted); background: var(--sand); border-radius: 12px; padding: .6rem .8rem; margin: 1rem 0 .6rem; }
+.acc-q .ic { width: 1.3em; height: 1.3em; }
+
+/* stickers: illustrated icons on soft tiles (replace the floating emojis) */
+.float.sticker { font-size: 1rem; background: #fffdf7; border: 2px solid var(--ic-line); border-radius: 22px; padding: .6rem; filter: none; box-shadow: 4px 4px 0 rgba(20, 40, 30, .35); opacity: 1; display: grid; place-items: center; }
+html[data-theme="dark"] .float.sticker { background: #26332c; }
+.hero2-card .float.hs1 { left: 47%; top: 5%; } .hero2-card .float.hs2 { right: 2%; top: 4%; }
+.hero2-card .float.hs3 { left: 47%; bottom: 6%; } .hero2-card .float.hs4 { right: 2%; bottom: 5%; }
+.mock-emoji .ic, .cta-emojis .ic, .s-ico .ic, .sc span .ic { width: 2.2rem; height: 2.2rem; }
+.cta-emojis span { background: #fffdf7; border: 2px solid var(--ic-line); border-radius: 18px; padding: .5rem; display: grid; }
+.bubble .ic, .prow .ic, .pm .ic, .badge .ic { width: 1.2em; height: 1.2em; margin-right: .2rem; }
+.dd a .ic { width: 1.4rem; height: 1.4rem; } .fchip .ic { width: 1.2em; height: 1.2em; }
+.meal-emoji .ic.art { width: 4rem; height: 4rem; } .meal-time .ic { width: 1em; height: 1em; vertical-align: -.15em; }
+.fl .ic { width: 1.1em; height: 1.1em; margin-right: .2rem; } .fp-item .e .ic { width: 1.8rem; height: 1.8rem; }
+.car-btn .ic { width: 1.3rem; height: 1.3rem; }
+.announce .ic { width: 1.3em; height: 1.3em; }
+.auth-art .float.sticker { padding: .5rem; } .auth-art ul .ic { width: 1.4em; height: 1.4em; margin-right: .3rem; } .stepn { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fffdf7; color: #14352a; font-size: .8rem; margin-right: .4rem; }
+/* landing safety cards expand on tap */
+details.sc { padding: 0; } details.sc summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .7rem; padding: .9rem 1rem; } details.sc summary::-webkit-details-marker { display: none; }
+details.sc h3 { margin: 0; flex: 1; } details.sc[open] .chev { transform: rotate(180deg); } details.sc p { padding: 0 1rem 1rem; }
+.ad-mark .ic, .ad-img.ad-mark .ic { width: 2.2rem; height: 2.2rem; } .contact-btn .ic { width: 1.2em; height: 1.2em; }
+.info-btn .ic { width: 1.1rem; height: 1.1rem; } .ok .ic { width: 1em; height: 1em; }
+.prefs .theme-btn .ic { width: 1.3rem; height: 1.3rem; }
+.greet .hl { color: var(--green); }
+.car-prev .ic { transform: rotate(90deg); } .car-next .ic { transform: rotate(-90deg); }
+.add-pantry > :not(summary) { margin-left: 0; margin-right: 0; padding-left: 1rem; padding-right: 1rem; }
+.add-pantry form { padding-bottom: 1rem; margin-bottom: 0 !important; }

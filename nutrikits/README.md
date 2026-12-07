@@ -108,3 +108,19 @@ kits/tests.py            70 tests (python manage.py test)
 * **Important:** all Kinyarwanda here was drafted by an AI and is NOT reviewed. Have a native speaker and a nutrition professional check it before launch, especially health wording.
 * Dark mode lives in `kits/static/kits/css/dark.css` (deep green-grey, not pure black). Change the colours at the top of that file.
 * After pulling these changes run: `python manage.py migrate` then `python manage.py seed`.
+
+
+## Rotating sponsor banner
+
+* A calm banner sits right under the landing hero, at the top of the Meals tab and at the top of the Learn tab. Sponsors take turns every 7 seconds with a gentle slide and a thin progress line. It pauses on hover or focus, has a pause button, and respects the device's "reduce motion" setting. There are no popups.
+* **Each ad has a "Share of rotation" (1 to 100).** It is relative: weights 60 / 30 / 10 give about 60%, 30% and 10% of the time, spread evenly rather than in blocks. The dashboard shows each ad's resulting percentage per page.
+* A view is counted only when the ad is really on screen (reloads and bots are throttled), so the numbers you show advertisers are honest. Clicks are counted when the ad is opened.
+* With no sponsors, the banner shows "Advertise here" with your email/WhatsApp buttons.
+* Ad pictures are straightened, shrunk to at most 1000px and saved as JPG/PNG, and a broken picture falls back to a megaphone icon. Uploaded pictures are served from `/media/`.
+* Run `python manage.py migrate` after updating (adds the weight field).
+
+## Look and feel (illustrated icons)
+
+The interface no longer uses emoji as icons. Icons are an illustrated SVG set (dark outline, soft pastel fills) kept in one file, `kits/templates/kits/_icons.html`. Use one with `<svg class="ic"><use href="#i-bowl"/></svg>`, or `ic("bowl")` in JavaScript (`static/kits/js/ui.js`). Colours come from CSS variables (`--ic1`…`--ic6`) so dark mode works automatically. Styles for this layer are in `static/kits/css/ux.css`.
+
+Food and meal cards now draw an icon by food type or meal type. The old emoji fields still exist in the database but are no longer shown (the dashboard hides the emoji box).

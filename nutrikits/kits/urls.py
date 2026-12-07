@@ -13,6 +13,7 @@ urlpatterns = [
     path("register/", views.register, name="register"),
     path("advertise/", views.advertise, name="advertise"),
     path("ad/<int:pk>/go/", views.ad_go, name="ad_go"),
+    path("ad/<int:pk>/seen/", views.ad_seen, name="ad_seen"),
     # shared JSON API
     path("api/version/", views.api_version),
     path("api/meta/", views.api_meta),

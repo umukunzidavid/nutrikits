@@ -2,6 +2,7 @@ import os
 import uuid
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
@@ -24,6 +25,21 @@ def recipe_video_path(instance, filename):
     return f"recipe_videos/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()}"
 
 
+KIND_ICONS = {"fruit": "apple", "vegetable": "carrot", "grain": "wheat", "legume": "bean", "protein": "fish", "dairy": "milk", "other": "jar"}
+
+
+def focus_icon_name(text):
+    """Pick an illustrated icon (see _icons.html) from a health focus name."""
+    n = (text or "").lower()
+    for words, icon in [(("diabet", "sugar"), "drop"), (("pressure", "hyper", "heart", "cardio", "salt"), "heart"),
+                        (("weight", "loss"), "scale"), (("muscle", "protein", "athlet"), "muscle"),
+                        (("pregnan", "mother", "baby", "child"), "baby"), (("anaem", "anemi", "iron", "blood"), "drop"),
+                        (("gluten", "allerg", "vegan", "vegetarian"), "sprout")]:
+        if any(w in n for w in words):
+            return icon
+    return "leaf"
+
+
 class HealthFocus(models.Model):
     """A clinical dietary focus a recipe can be tagged with (e.g. Diabetes-friendly)."""
 
@@ -40,6 +56,10 @@ class HealthFocus(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def icon_name(self):
+        return focus_icon_name(f"{self.slug} {self.name}")
 
 
 class Ingredient(models.Model):
@@ -244,6 +264,10 @@ class Advertisement(models.Model):
     link_url = models.URLField(help_text="Where the ad leads (http or https)")
     cta_label = models.CharField(max_length=24, default="Learn more")
     placement = models.CharField(max_length=10, choices=PLACEMENTS, default="both")
+    weight = models.PositiveSmallIntegerField(
+        default=10, validators=[MinValueValidator(1), MaxValueValidator(100)],
+        help_text="Share of the rotating banner (1-100). It is relative: 50 and 50 means each ad gets half the time.",
+    )
     is_active = models.BooleanField(default=True)
     starts_on = models.DateField(null=True, blank=True)
     ends_on = models.DateField(null=True, blank=True)

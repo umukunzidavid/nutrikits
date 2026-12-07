@@ -136,7 +136,7 @@ def recipe_to_dict(recipe, pantry, user=None, servings=None, lang="en"):
         "base_servings": recipe.base_servings,
         "calories_per_serving": recipe.calories_per_serving,
         "doctor_note": tr(recipe, "doctor_note", lang),
-        "focuses": [{"slug": f.slug, "name": tr(f, "name", lang), "icon": f.icon} for f in recipe.health_focuses.all()],
+        "focuses": [{"slug": f.slug, "name": tr(f, "name", lang), "icon": f.icon, "icon_name": f.icon_name} for f in recipe.health_focuses.all()],
         "instructions": [s for s in tr(recipe, "instructions", lang).splitlines() if s.strip()],
         "untranslated": lang == "rw" and not recipe.instructions_rw,
         **gap,

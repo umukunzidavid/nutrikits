@@ -1,0 +1,132 @@
+/* Rotating sponsor banner.
+   - Each ad gets a share of the time set by its weight (smooth weighted round-robin: a 60% ad shows about 6 turns in 10, evenly spread).
+   - It is a calm banner, never a popup: it slides gently, pauses on hover or focus, has a pause button, and respects "reduce motion".
+   - A view is counted only when the ad is really on screen. */
+import { esc, ic } from "./ui.js";
+
+const SLIDE_MS = 7000;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---- report that an ad was seen (shared by the banner and the cards inside lists) ---- */
+export function reportSeen(id) {
+  const url = `/ad/${id}/seen/`;
+  try { if (navigator.sendBeacon && navigator.sendBeacon(url)) return; } catch (_) {}
+  fetch(url, { method: "POST", keepalive: true }).catch(() => {});
+}
+
+/** Count list cards (data-ad-id) once when at least half is visible. */
+export function trackCards(root = document) {
+  if (!("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (en.isIntersecting && en.intersectionRatio >= 0.5) { reportSeen(en.target.dataset.adId); io.unobserve(en.target); }
+    });
+  }, { threshold: 0.5 });
+  root.querySelectorAll("[data-ad-id]:not([data-ad-tracked])").forEach((el) => { el.dataset.adTracked = "1"; io.observe(el); });
+}
+
+/* A broken picture must never leave a blank hole: swap in the megaphone mark. */
+document.addEventListener("error", (e) => {
+  const t = e.target;
+  if (t && t.tagName === "IMG" && t.hasAttribute("data-ad-img")) {
+    const s = document.createElement("span");
+    s.className = t.className + " ad-mark"; s.setAttribute("aria-hidden", "true"); s.innerHTML = ic("megaphone", "art");
+    t.replaceWith(s);
+  }
+}, true);
+
+/** Smooth weighted round-robin: returns a function giving the index of the next ad to show. */
+export function picker(weights) {
+  const total = weights.reduce((a, b) => a + b, 0) || 1;
+  const cur = weights.map(() => 0);
+  return () => {
+    let best = 0;
+    cur.forEach((_, i) => { cur[i] += weights[i]; if (cur[i] > cur[best]) best = i; });
+    cur[best] -= total;
+    return best;
+  };
+}
+
+function contactHTML(c) {
+  const out = [];
+  if (c.email) out.push(`<a class="contact-btn primary" href="mailto:${esc(c.email)}?subject=Advertising%20on%20NutriKits">${ic("mail")} Email us</a>`);
+  if (c.whatsapp) out.push(`<a class="contact-btn" href="https://wa.me/${esc(c.whatsapp)}?text=Hello%2C%20I%20would%20like%20to%20advertise%20on%20NutriKits." target="_blank" rel="noopener">${ic("chat")} WhatsApp</a>`);
+  if (!out.length) out.push(`<a class="contact-btn primary" href="/advertise/">Advertise here</a>`);
+  return out.join("");
+}
+
+function slideHTML(ad) {
+  const pic = ad.image
+    ? `<img class="adrot-img" data-ad-img src="${esc(ad.image)}" alt="" loading="lazy">`
+    : `<span class="adrot-img ad-mark" aria-hidden="true">${ic("megaphone", "art")}</span>`;
+  return `<a class="adrot-slide" href="${esc(ad.go)}" target="_blank" rel="sponsored noopener" data-i aria-label="Sponsored: ${esc(ad.headline)}">
+    ${pic}
+    <span class="adrot-copy"><span class="ad-tag">Sponsored · ${esc(ad.sponsor)}</span><b>${esc(ad.headline)}</b>${ad.text ? `<span>${esc(ad.text)}</span>` : ""}</span>
+    <span class="adrot-cta">${esc(ad.cta_label)} ${ic("arrow", "sm")}</span></a>`;
+}
+
+function emptyHTML(contact) {
+  return `<div class="adrot-slide adrot-empty" data-i>
+    <span class="adrot-img ad-mark" aria-hidden="true">${ic("megaphone", "art")}</span>
+    <span class="adrot-copy"><span class="ad-tag">Advertise here</span><b>Reach Rwandan home cooks</b><span>Put your shop, farm or health service in front of people planning their meals.</span></span>
+    <span class="adrot-contact">${contactHTML(contact || {})}</span></div>`;
+}
+
+export async function mountRotator(host) {
+  const placement = host.dataset.placement || "portal";
+  let data = { ads: [], contact: {} };
+  try { data = await (await fetch(`/api/ads/?placement=${placement}`)).json(); } catch (_) { return; }
+  const ads = data.ads || [];
+  host.innerHTML = `<section class="adrot" aria-label="Sponsored" aria-roledescription="carousel">
+      <div class="adrot-stage">${ads.length ? ads.map(slideHTML).join("") : emptyHTML(data.contact)}</div>
+      <div class="adrot-foot">
+        <span class="adrot-dots">${ads.length > 1 ? ads.map((_, i) => `<button type="button" data-dot="${i}" aria-label="Show sponsor ${i + 1} of ${ads.length}"></button>`).join("") : ""}</span>
+        ${ads.length > 1 ? `<button type="button" class="adrot-pause" aria-label="Pause rotation"><i class="pp pause"></i></button>` : ""}
+        <span class="adrot-note">Not medical advice or a doctor's recommendation. <a href="/advertise/">Advertise here</a></span>
+      </div>
+      <i class="adrot-bar" aria-hidden="true"></i></section>`;
+  const root = host.querySelector(".adrot");
+  const slides = [...root.querySelectorAll("[data-i]")];
+  const dots = [...root.querySelectorAll("[data-dot]")];
+  const bar = root.querySelector(".adrot-bar");
+  const pause = root.querySelector(".adrot-pause");
+  if (!ads.length) { root.classList.add("is-empty"); return; }
+
+  const next = picker(ads.map((a) => Math.max(1, a.weight || 1)));
+  let cur = -1, timer = null, held = false, userPaused = false, onScreen = false, counted = -1;
+
+  const countIfVisible = () => {
+    if (cur >= 0 && onScreen && !document.hidden && counted !== cur + "@" + root.dataset.turn) {
+      counted = cur + "@" + root.dataset.turn; reportSeen(ads[cur].id);
+    }
+  };
+  function show(i) {
+    const same = i === cur;
+    cur = i; root.dataset.turn = String((+root.dataset.turn || 0) + 1);
+    slides.forEach((s, k) => { s.classList.toggle("on", k === i); s.setAttribute("aria-hidden", k === i ? "false" : "true"); s.tabIndex = k === i ? 0 : -1; });
+    dots.forEach((d, k) => d.classList.toggle("on", k === i));
+    if (!same || true) { bar.style.animation = "none"; void bar.offsetWidth; if (!reduce && ads.length > 1) bar.style.animation = `adrot-fill ${SLIDE_MS}ms linear forwards`; }
+    countIfVisible();
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (ads.length < 2 || held || userPaused || document.hidden || !onScreen) { bar.style.animationPlayState = "paused"; return; }
+    bar.style.animationPlayState = "running";
+    timer = setTimeout(() => { show(next()); schedule(); }, SLIDE_MS);
+  }
+  const hold = (v) => { held = v; if (v) { clearTimeout(timer); bar.style.animationPlayState = "paused"; } else { show(cur); schedule(); } };
+  root.addEventListener("mouseenter", () => hold(true)); root.addEventListener("mouseleave", () => hold(false));
+  root.addEventListener("focusin", () => hold(true)); root.addEventListener("focusout", () => hold(false));
+  dots.forEach((d) => d.addEventListener("click", () => { show(+d.dataset.dot); held = true; clearTimeout(timer); setTimeout(() => { held = false; schedule(); }, SLIDE_MS); }));
+  pause?.addEventListener("click", () => {
+    userPaused = !userPaused; pause.classList.toggle("paused", userPaused); pause.setAttribute("aria-label", userPaused ? "Resume rotation" : "Pause rotation");
+    pause.setAttribute("aria-label", userPaused ? "Resume rotation" : "Pause rotation");
+    if (userPaused) { clearTimeout(timer); bar.style.animationPlayState = "paused"; } else { show(cur); schedule(); }
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(timer); else { countIfVisible(); schedule(); } });
+  new IntersectionObserver((en) => { onScreen = en[0].isIntersecting; if (onScreen) { countIfVisible(); schedule(); } else clearTimeout(timer); }, { threshold: 0.4 }).observe(root);
+
+  show(next());
+}
+
+export function mountAllRotators() { document.querySelectorAll("[data-ad-rotator]").forEach(mountRotator); }

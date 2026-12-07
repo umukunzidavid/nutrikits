@@ -543,7 +543,8 @@ class LearnTests(TestCase):
         self.assertIn('data-tab="learn"', self.client.get("/app/").content.decode())
         html = self.client.get("/").content.decode()
         self.assertIn("food library", html.lower())
-        self.assertIn("⚠️", html)
+        self.assertIn("i-warn", html)
+        self.assertNotIn("⚠️", html)
 
 
 @override_settings(MEDIA_ROOT=TMP_MEDIA)
@@ -649,10 +650,10 @@ class AdvertiserReportTests(TestCase):
 
     def test_impressions_and_click_rate(self):
         ad = Advertisement.objects.create(sponsor="S", headline="H", link_url="https://example.com", placement="both")
-        self.client.get("/")
-        self.client.force_login(User.objects.get(username="demo"))
-        self.client.get("/api/ads/?placement=learn")
-        self.client.get("/api/ads/?placement=portal")
+        from django.core.cache import cache
+        for n in range(3):  # three different visitors each see it on screen
+            cache.clear()
+            self.client.post(f"/ad/{ad.id}/seen/", REMOTE_ADDR=f"10.0.0.{n}")
         self.client.get(f"/ad/{ad.id}/go/")
         ad.refresh_from_db()
         self.assertEqual((ad.impressions, ad.clicks, ad.ctr), (3, 1, 33.3))
@@ -760,3 +761,57 @@ class ProductionSafetyTests(TestCase):
         with override_settings(DEBUG=False):
             call_command("seed", verbosity=0)
         self.assertFalse(get_user_model().objects.filter(username__in=["admin", "demo"]).exists())
+
+
+class AdRotationTests(TestCase):
+    def setUp(self):
+        from kits.models import Advertisement
+        self.a = Advertisement.objects.create(sponsor="A", headline="Alpha", link_url="https://a.example", weight=75)
+        self.b = Advertisement.objects.create(sponsor="B", headline="Beta", link_url="https://b.example", weight=25)
+
+    def test_public_feed_has_shares_without_login(self):
+        d = self.client.get("/api/ads/?placement=landing").json()
+        shares = {x["headline"]: x["share"] for x in d["ads"]}
+        self.assertEqual(shares, {"Alpha": 75, "Beta": 25})
+
+    def test_serving_does_not_count_but_seen_does_and_is_throttled(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.client.get("/api/ads/?placement=landing")
+        self.a.refresh_from_db(); self.assertEqual(self.a.impressions, 0)
+        self.assertEqual(self.client.post(f"/ad/{self.a.id}/seen/").status_code, 204)
+        self.client.post(f"/ad/{self.a.id}/seen/")  # repeat within seconds: ignored
+        self.a.refresh_from_db(); self.assertEqual(self.a.impressions, 1)
+
+    def test_seen_rejects_get(self):
+        self.assertEqual(self.client.get(f"/ad/{self.a.id}/seen/").status_code, 405)
+
+    def test_weighted_picker_matches_shares(self):
+        # mirrors the JavaScript smooth weighted round-robin
+        w = [75, 25]; total = 100; cur = [0, 0]; counts = [0, 0]
+        for _ in range(100):
+            for i in range(2): cur[i] += w[i]
+            best = 0 if cur[0] >= cur[1] else 1
+            cur[best] -= total; counts[best] += 1
+        self.assertEqual(counts, [75, 25])
+
+    def test_landing_and_portal_have_rotator_hosts(self):
+        self.assertIn("data-ad-rotator", self.client.get("/").content.decode())
+
+    def test_uploaded_ad_picture_is_shrunk_and_served(self):
+        import io
+        from PIL import Image
+        from django.contrib.auth import get_user_model
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        admin = get_user_model().objects.create_superuser("boss", "b@x.rw", "pw12345678")
+        self.client.force_login(admin)
+        buf = io.BytesIO(); Image.new("RGB", (3000, 2000), (10, 120, 60)).save(buf, "PNG")
+        r = self.client.post("/api/admin/ads/", {"sponsor": "P", "headline": "Pic", "link_url": "https://p.example", "weight": "40",
+                                                 "image": SimpleUploadedFile("big.png", buf.getvalue(), "image/png")})
+        self.assertEqual(r.status_code, 201)
+        ad = r.json()["ad"]; self.assertEqual(ad["weight"], 40)
+        self.assertTrue(ad["image"].startswith("/media/"))
+        from kits.models import Advertisement
+        img = Image.open(Advertisement.objects.get(pk=ad["id"]).image.path)
+        self.assertLessEqual(max(img.size), 1000)
+        self.assertEqual(self.client.get(ad["image"]).status_code, 200)

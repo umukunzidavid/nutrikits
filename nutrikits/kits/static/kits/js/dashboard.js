@@ -37,9 +37,9 @@ let statsAnimated = false;
 async function loadStats() {
   const s = await api.get("/api/admin/stats/");
   const items = [
-    ["📚 Recipes", s.recipes, String], ["✅ Published", s.published, String], ["🥬 Ingredients", s.ingredients, String],
-    ["🍎 Foods", s.foods, String], ["📖 Guides", s.guides, String], ["👥 Users", s.users, String],
-    ["👁 Ad views", s.ad_impressions, String], ["👆 Ad clicks", s.ad_clicks, String],
+    ["Recipes", s.recipes, String], ["Published", s.published, String], ["Ingredients", s.ingredients, String],
+    ["Foods", s.foods, String], ["Guides", s.guides, String], ["Users", s.users, String],
+    ["Ad views", s.ad_impressions, String], ["Ad clicks", s.ad_clicks, String],
   ];
   $("#stats").innerHTML = items.map(([l]) => `<div class="stat"><b>0</b><span>${l}</span></div>`).join("");
   $$("#stats .stat b").forEach((b, i) => {
@@ -90,7 +90,7 @@ function renderExistingMedia(r) {
     <figure class="thumb" data-img="${i.id}"><img src="${esc(i.url)}" alt="Recipe photo">
       <button type="button" class="x" aria-label="Remove photo">×</button></figure>`).join("");
   $("#r-existing-video").innerHTML = r.video
-    ? `<div class="notice">🎬 Current demo video: ${r.has_video_file ? "uploaded file" : esc(r.video_url)}
+    ? `<div class="notice">Current demo video: ${r.has_video_file ? "uploaded file" : esc(r.video_url)}
         <button type="button" class="btn small danger" id="rm-video">Remove video</button></div>`
     : "";
 }
@@ -268,15 +268,21 @@ async function loadAds() {
   $("#ad-list").innerHTML = ads.map((a) => `
     <div class="card item-ad">
       <div class="item" style="border:0;padding:0">
-        ${a.image ? `<img class="ad-thumb" src="${esc(a.image)}" alt="">` : `<span class="ad-thumb ad-mark">📣</span>`}
+        ${a.image ? `<img class="ad-thumb" src="${esc(a.image)}" alt="">` : `<span class="ad-thumb ad-mark"><svg class="ic" aria-hidden="true"><use href="#i-megaphone"/></svg></span>`}
         <div class="grow-1"><strong>${esc(a.sponsor)}: ${esc(a.headline)}</strong>
-          <span class="muted tiny">${esc(PLACE[a.placement])} · ${a.starts_on || "now"} → ${a.ends_on || "no end"} · ${a.impressions} views · ${a.clicks} click${a.clicks === 1 ? "" : "s"} · ${a.ctr}% click rate</span></div>
+          <span class="muted tiny">${esc(PLACE[a.placement])} · ${a.starts_on || "now"} → ${a.ends_on || "no end"} · ${shareText(a)} · ${a.impressions} views · ${a.clicks} click${a.clicks === 1 ? "" : "s"} · ${a.ctr}% click rate</span></div>
         <span class="pill ${a.live ? "" : "warn"}">${a.live ? "Live" : a.is_active ? "Scheduled / ended" : "Paused"}</span>
         <button class="btn small" data-ad-edit="${a.id}">Edit</button>
         <button class="btn small" data-ad-toggle="${a.id}">${a.is_active ? "Pause" : "Resume"}</button>
         <button class="btn small ghost" data-ad-del="${a.id}">Delete</button>
       </div>
     </div>`).join("") || `<div class="empty">No ads yet. Visitors currently see the "Advertise here" card. Add a sponsor above to replace it.</div>`;
+}
+
+const SHORT = { landing: "Landing", portal: "Meals", learn: "Learn" };
+function shareText(a) {
+  const parts = Object.entries(a.shares || {}).filter(([, v]) => v != null).map(([k, v]) => `${SHORT[k]} ${v}%`);
+  return a.live && parts.length ? `weight ${a.weight} = ${parts.join(", ")} of the rotation` : `weight ${a.weight}`;
 }
 
 function resetAdForm() {
@@ -311,14 +317,14 @@ async function onAdAction(e) {
       const a = find(b.dataset.adEdit);
       $("#a-id").value = a.id; $("#a-sponsor").value = a.sponsor; $("#a-headline").value = a.headline; $("#a-text").value = a.text;
       $("#a-link").value = a.link_url; $("#a-cta").value = a.cta_label; $("#a-place").value = a.placement;
-      $("#a-start").value = a.starts_on; $("#a-end").value = a.ends_on; $("#a-active").checked = a.is_active;
+      $("#a-start").value = a.starts_on; $("#a-end").value = a.ends_on; $("#a-active").checked = a.is_active; $("#a-weight").value = a.weight;
       $("#ad-title").textContent = `Editing: ${a.sponsor}`;
       $("#ad-form").scrollIntoView({ behavior: "smooth", block: "center" });
     } else if (b.dataset.adToggle) {
       const a = find(b.dataset.adToggle);
       const fd = new FormData();
       Object.entries({ id: a.id, sponsor: a.sponsor, headline: a.headline, text: a.text, link_url: a.link_url, cta_label: a.cta_label,
-        placement: a.placement, starts_on: a.starts_on, ends_on: a.ends_on, is_active: a.is_active ? "0" : "1" }).forEach(([k, v]) => fd.append(k, v));
+        placement: a.placement, weight: a.weight, starts_on: a.starts_on, ends_on: a.ends_on, is_active: a.is_active ? "0" : "1" }).forEach(([k, v]) => fd.append(k, v));
       await api.post("/api/admin/ads/", fd);
       loadAds();
     } else if (b.dataset.adDel) {
