@@ -2,7 +2,7 @@
    DRAFT: written by an AI assistant. It has NOT been reviewed by a native speaker or a health professional.
    Have a Kinyarwanda speaker check it. Fix or add entries below; no other file needs to change.
    Anything missing here simply stays in English. */
-window.NK_RW = {
+(window.NK_LANGS = window.NK_LANGS || {}).rw = {
   words: {
 "Meals":"Amafunguro","Pantry":"Ibiribwa mfite","Learn":"Menya","Profile":"Umwirondoro","Help":"Ubufasha","Admin":"Ubuyobozi",
 "Sign out":"Sohoka","Sign in":"Injira","Log in":"Injira","Get started":"Tangira","Get started free":"Tangira ku buntu",
@@ -131,10 +131,12 @@ window.NK_RW = {
 "Tap any item below to edit it. Set the quantity to 0 to remove it.":"Kanda ikiribwa cyose hasi ugihindure. Shyiraho 0 ugikureho.","Tell us what's already in your kitchen. We only count the gaps.":"Tubwire ibiri mu gikoni cyawe. Dukurikirana ibibura gusa.",
 "Draft · pending expert review":"Igisate · gitegereje isuzumwa ry'inzobere","Nothing found. Try another word, such as the Kinyarwanda name.":"Nta cyabonetse. Gerageza irindi jambo, nk'izina mu Kinyarwanda.",
 "Foods to learn":"Ibiribwa byo kumenya","Learn":"Menya","Care":"Kwitonda","Rich in":"Bikungahaye kuri",
+"Healthy eating made":"Kurya neza","effortless":"byoroshye","Meals built around real dietary needs, cooked from traditional Rwandan ingredients. Tell us what's in your kitchen and we'll show you what to cook, what you still need, and what each food does for your body.":"Amafunguro ateguwe hakurikijwe ibyo umubiri ukeneye, atekwa mu biribwa gakondo by'u Rwanda. Tubwire ibiri mu gikoni cyawe tukwereke icyo wateka, ibikibura, n'akamaro ka buri kiribwa ku mubiri wawe.",
 "×":"×"
   },
   /* [regex, replacement]. $1 etc. are captured parts. Tried when there is no exact match. */
   patterns: [
+    [/^Breakfast · (\d+) kcal\/serving$/, "Ifunguro rya mu gitondo · kcal $1 ku muntu"],[/^Lunch · (\d+) kcal\/serving$/, "Ifunguro rya saa sita · kcal $1 ku muntu"],[/^Dinner · (\d+) kcal\/serving$/, "Ifunguro rya nimugoroba · kcal $1 ku muntu"],[/^Snack · (\d+) kcal\/serving$/, "Agafunguro · kcal $1 ku muntu"],
     [/^Rich in (.+)$/, "Bikungahaye kuri $1"],[/^(\d+) benefits$/, "Akamaro $1"],[/^(\d+) meals?$/, "Amafunguro $1"],[/^Estimated budget: (.+)$/, "Ingengo y'imari: $1"],[/^With (.+)$/, "Birimo $1"],
     [/^Need (\d+) items? · about (.+)$/, "Ukeneye ibindi $1 · hafi ya $2"],[/^Need (\d+) items?$/, "Ukeneye ibindi $1"],
     [/^(\d+) meals? match your filters$/, "Amafunguro $1 ahuye n'ayo wahisemo"],[/^(\d+) foods?$/, "Ibiribwa $1"],

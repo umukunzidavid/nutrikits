@@ -1,7 +1,7 @@
-/* Client-side Kinyarwanda UI translation. Loaded only when the page language is "rw".
+/* Client-side interface translation. Loaded when the page language has a dictionary in lang/<code>.js.
    Server content (recipes, foods, guides) is already localised by the API. This file translates the interface text. */
 (function () {
-  const D = window.NK_RW; if (!D) return;
+  const D = window.NK_LANGS && window.NK_LANGS[document.documentElement.lang]; if (!D) return;
   const words = D.words, patterns = D.patterns, parts = D.parts;
   // UI text no longer carries emoji, so also register every entry without its leading emoji/symbols.
   const lead = /^[^\p{L}\p{N}"']+\s*/u;
@@ -14,7 +14,7 @@
     const key = s.replace(/\s+/g, " ").trim();
     if (!key) return null;
     if (cache.has(key)) return cache.get(key);
-    let out = words[key];
+    let out = words[key] || undefined; // an empty entry means "not translated yet"
     if (out === undefined) for (const [re, rep] of patterns) { if (re.test(key)) { out = key.replace(re, rep); break; } }
     if (out === undefined && /\d/.test(key) && parts) { const t = parts.reduce((a, [re, r]) => a.replace(re, r), key); if (t !== key) out = t; }
     if (out === undefined) { // leading emoji/symbol: translate the rest

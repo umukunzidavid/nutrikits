@@ -11,6 +11,7 @@ from .models import (
     Recipe,
     RecipeImage,
     RecipeIngredient,
+    Translation,
 )
 
 
@@ -63,3 +64,15 @@ class FoodAdmin(admin.ModelAdmin):
 class ArticleAdmin(admin.ModelAdmin):
     list_display = ("title", "category", "reviewed_by", "is_published")
     list_filter = ("category", "is_published")
+
+
+@admin.register(Translation)
+class TranslationAdmin(admin.ModelAdmin):
+    """Translated text for any language. Tip: `manage.py translations export xx` lets you translate in a spreadsheet instead."""
+    list_display = ("lang", "model", "object_id", "field", "short")
+    list_filter = ("lang", "model")
+    search_fields = ("text",)
+
+    @admin.display(description="text")
+    def short(self, obj):
+        return obj.text[:80]

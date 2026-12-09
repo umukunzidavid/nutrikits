@@ -17,6 +17,7 @@ from django.core.cache import cache
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
+from . import languages
 from .models import KIND_ICONS
 from .models import (
     Advertisement,
@@ -30,7 +31,7 @@ from .models import (
     RecipeImage,
     RecipeIngredient,
 )
-from .services import tr, build_gap, media_info, pantry_map, recipe_to_dict, video_embed_url, visible_recipes
+from .services import tr, tr_has, display_names, build_gap, media_info, pantry_map, recipe_to_dict, video_embed_url, visible_recipes
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_VIDEO_BYTES = 50 * 1024 * 1024
@@ -88,11 +89,11 @@ def ingredient_to_dict(i):
 
 
 def lang_of(request):
-    """'rw' or 'en': the saved choice, else the browser's language."""
+    """A supported language code: the saved choice, else the browser's language, else English."""
     saved = request.COOKIES.get("nk_lang")
-    if saved in ("en", "rw"):
+    if languages.is_supported(saved):
         return saved
-    return "rw" if request.META.get("HTTP_ACCEPT_LANGUAGE", "").lower().startswith("rw") else "en"
+    return languages.detect(request.META.get("HTTP_ACCEPT_LANGUAGE", ""))
 
 
 # ---------------------------------------------------------------- learn (foods and guides)
@@ -101,8 +102,8 @@ def food_to_dict(f, full=False, lang="en"):
     d = {
         "id": f.id,
         # Kinyarwanda mode: the local name leads, the English name follows
-        "name": (f.kinyarwanda_name or f.name) if lang == "rw" else f.name,
-        "kinyarwanda_name": f.name if lang == "rw" and f.kinyarwanda_name else (f.kinyarwanda_name if lang != "rw" else ""),
+        "name": display_names(f, lang)[0],
+        "kinyarwanda_name": display_names(f, lang)[1],
         "kind": f.kind, "emoji": f.emoji,
         "summary": tr(f, "summary", lang), "photo": f.photo.url if f.photo else None, "reviewed_by": f.reviewed_by,
         "nutrients": [x.strip() for x in tr(f, "nutrients", lang).split(",") if x.strip()],
@@ -111,7 +112,7 @@ def food_to_dict(f, full=False, lang="en"):
     }
     if full:
         d.update(benefits=lines(tr(f, "benefits", lang)), cautions=lines(tr(f, "cautions", lang)), tips=lines(tr(f, "tips", lang)),
-                 untranslated=lang == "rw" and not f.cautions_rw)
+                 untranslated=lang != "en" and not tr_has(f, "cautions", lang))
         if f.ingredient_id:
             d["recipes"] = [
                 {"id": ri.recipe_id, "title": tr(ri.recipe, "title", lang), "emoji": ri.recipe.emoji}
@@ -130,7 +131,7 @@ def api_foods(request):
     lang = lang_of(request)
     out = []
     for f in foods:
-        if q and not all(w in f"{f.name} {f.kinyarwanda_name} {f.summary} {f.summary_rw} {f.nutrients}".lower() for w in q.split()):
+        if q and not all(w in f"{f.name} {tr(f, "name", lang)} {f.kinyarwanda_name} {f.summary} {tr(f, "summary", lang)} {f.nutrients}".lower() for w in q.split()):
             continue
         out.append(food_to_dict(f, lang=lang))
     order = [k for k, _ in Food.KINDS]
@@ -150,7 +151,7 @@ def article_to_dict(a, full=False, lang="en"):
     d = {"id": a.id, "title": tr(a, "title", lang), "emoji": a.emoji, "category": a.category, "summary": tr(a, "summary", lang), "reviewed_by": a.reviewed_by}
     if full:
         d["body"] = tr(a, "body", lang)
-        d["untranslated"] = lang == "rw" and not a.body_rw
+        d["untranslated"] = lang != "en" and not tr_has(a, "body", lang)
     return d
 
 
@@ -321,7 +322,7 @@ def learn_foods(limit=10, lang="en"):
         if seen.get(f.kind, 0) >= 2:
             continue
         seen[f.kind] = seen.get(f.kind, 0) + 1
-        picked.append({"name": (f.kinyarwanda_name or f.name) if lang == "rw" else f.name, "kiny": f.name if lang == "rw" and f.kinyarwanda_name else (f.kinyarwanda_name if lang != "rw" else ""),
+        picked.append({"name": display_names(f, lang)[0], "kiny": display_names(f, lang)[1],
                        "kind": f.kind, "emoji": f.emoji, "icon": KIND_ICONS.get(f.kind, "jar"), "summary": tr(f, "summary", lang),
                        "good": first(tr(f, "benefits", lang)), "care": first(tr(f, "cautions", lang))})
     return picked[:limit]
@@ -386,8 +387,8 @@ def landing(request):
             "full": f"{full:,}",
             "saved": f"{have_cost:,}",
             "pay": f"{max(full - have_cost, 0):,}",
-            "have": [(i.ingredient.kinyarwanda_name or i.ingredient.name) if lang == "rw" else i.ingredient.name for i in have_items],
-            "need": [(i.ingredient.kinyarwanda_name or i.ingredient.name) if lang == "rw" else i.ingredient.name for i in pick["_items"] if i not in have_items][:3],
+            "have": [display_names(i.ingredient, lang)[0] for i in have_items],
+            "need": [display_names(i.ingredient, lang)[0] for i in pick["_items"] if i not in have_items][:3],
         }
 
     cheapest = sorted(cards, key=lambda c: c["cost_pp"])[:6]
@@ -545,9 +546,9 @@ def api_recipes(request):
             continue
         if q:
             hay = " ".join(
-                [r.title, r.description, r.title_rw]
-                + [f"{i.ingredient.name} {i.ingredient.kinyarwanda_name}" for i in r.items.all()]
-                + [f.name for f in r.health_focuses.all()]
+                [r.title, r.description, r.title_rw, tr(r, "title", lang)]
+                + [f"{i.ingredient.name} {i.ingredient.kinyarwanda_name} {tr(i.ingredient, 'name', lang)}" for i in r.items.all()]
+                + [f"{f.name} {tr(f, 'name', lang)}" for f in r.health_focuses.all()]
             ).lower()
             if not all(word in hay for word in q.split()):
                 continue

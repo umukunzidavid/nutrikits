@@ -228,6 +228,8 @@ class Command(BaseCommand):
                 a.title_rw, a.summary_rw = GUIDE_RW[a.title]
                 a.save(update_fields=["title_rw", "summary_rw"])
 
+        self.seed_translations()
+
         if make_users:
             User = get_user_model()
             admin, created = User.objects.get_or_create(username="admin", defaults={"is_staff": True, "is_superuser": True})
@@ -250,3 +252,23 @@ class Command(BaseCommand):
             f"{Recipe.objects.count()} recipes, {Food.objects.count()} foods, {Article.objects.count()} guides. "
             + ("Test logins -> admin/admin12345, demo/demo12345 (development only)." if make_users else "No test accounts created. Use: python manage.py createsuperuser")
         ))
+
+    def seed_translations(self):
+        """French starter text. Only fills texts that have no French yet, so reviewed translations are never overwritten."""
+        from kits.knowledge_fr import FOCUS_FR, FOOD_FR, GUIDE_FR, INGREDIENT_FR, RECIPE_FR
+        from kits.models import Translation
+
+        def put(obj, field, text):
+            Translation.objects.get_or_create(lang="fr", model=obj._meta.model_name, object_id=obj.pk, field=field, defaults={"text": text})
+
+        for f in HealthFocus.objects.filter(slug__in=FOCUS_FR):
+            put(f, "name", FOCUS_FR[f.slug][0]); put(f, "description", FOCUS_FR[f.slug][1])
+        for i in Ingredient.objects.filter(name__in=INGREDIENT_FR):
+            put(i, "name", INGREDIENT_FR[i.name])
+        for f in Food.objects.filter(name__in=FOOD_FR):
+            put(f, "name", FOOD_FR[f.name][0]); put(f, "summary", FOOD_FR[f.name][1])
+        for a in Article.objects.filter(title__in=GUIDE_FR):
+            put(a, "title", GUIDE_FR[a.title][0]); put(a, "summary", GUIDE_FR[a.title][1])
+        for r in Recipe.objects.filter(title__in=RECIPE_FR):
+            title, desc, note = RECIPE_FR[r.title]
+            put(r, "title", title); put(r, "description", desc); put(r, "doctor_note", note)

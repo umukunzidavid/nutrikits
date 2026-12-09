@@ -4,7 +4,9 @@ from decimal import Decimal
 from math import ceil
 from urllib.parse import parse_qs, urlparse
 
-from .models import PantryItem, Recipe
+from django.core.cache import cache
+
+from .models import PantryItem, Recipe, Translation
 
 
 def pantry_map(user):
@@ -14,13 +16,41 @@ def pantry_map(user):
     return {p.ingredient_id: p.quantity for p in PantryItem.objects.filter(user=user)}
 
 
-def tr(obj, field, lang):
-    """Kinyarwanda text when asked for and available, otherwise the English original."""
-    if lang == "rw":
+def _translations(lang):
+    """{(model, id, field): text} for one language, cached for a few minutes (cleared when a Translation is saved)."""
+    def load():
+        return {(t.model, t.object_id, t.field): t.text for t in Translation.objects.filter(lang=lang) if t.text}
+    return cache.get_or_set(f"nk_tr_{lang}", load, 300)
+
+
+def tr_has(obj, field, lang):
+    """The translated text if there is one, else ''. (English counts as always present.)"""
+    if lang == "en":
+        return getattr(obj, field)
+    if lang == "rw":  # the original Kinyarwanda columns come first
         value = getattr(obj, f"{field}_rw", "")
         if value:
             return value
-    return getattr(obj, field)
+    return _translations(lang).get((obj._meta.model_name, obj.pk, field), "")
+
+
+def tr(obj, field, lang):
+    """Text in the chosen language when it exists, otherwise the English original."""
+    return tr_has(obj, field, lang) or getattr(obj, field)
+
+
+def display_names(obj, lang):
+    """
+    (main name, local name) for an Ingredient or Food.
+    English: English first, Kinyarwanda beside it. Kinyarwanda: the local name leads, English beside it.
+    Other languages: the translated name leads and the Kinyarwanda name stays beside it, since that is what the market sells it as.
+    """
+    kiny, en = obj.kinyarwanda_name, obj.name
+    if lang == "en":
+        return en, kiny
+    if lang == "rw":
+        return (kiny or en), (en if kiny else "")
+    return tr(obj, "name", lang), kiny
 
 
 def build_gap(recipe, pantry, servings=None, lang="en"):
@@ -57,8 +87,8 @@ def build_gap(recipe, pantry, servings=None, lang="en"):
                 "ingredient_id": ing.id,
                 "food_id": getattr(getattr(ing, "food", None), "id", None),
                 # In Kinyarwanda mode the local name leads and the English name goes in brackets.
-                "name": (ing.kinyarwanda_name or ing.name) if lang == "rw" else ing.name,
-                "kinyarwanda_name": ing.name if lang == "rw" and ing.kinyarwanda_name else ing.kinyarwanda_name if lang != "rw" else "",
+                "name": display_names(ing, lang)[0],
+                "kinyarwanda_name": display_names(ing, lang)[1],
                 "unit": ing.unit,
                 "needed": float(needed),
                 "have": float(min(have, needed)),
@@ -138,7 +168,7 @@ def recipe_to_dict(recipe, pantry, user=None, servings=None, lang="en"):
         "doctor_note": tr(recipe, "doctor_note", lang),
         "focuses": [{"slug": f.slug, "name": tr(f, "name", lang), "icon": f.icon, "icon_name": f.icon_name} for f in recipe.health_focuses.all()],
         "instructions": [s for s in tr(recipe, "instructions", lang).splitlines() if s.strip()],
-        "untranslated": lang == "rw" and not recipe.instructions_rw,
+        "untranslated": lang != "en" and not tr_has(recipe, "instructions", lang),
         **gap,
     }
 

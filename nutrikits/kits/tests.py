@@ -739,7 +739,7 @@ class LanguageThemeTests(TestCase):
     def test_pages_have_toggles_and_dark_hook(self):
         for url in ("/", "/login/", "/register/", "/advertise/"):
             html = self.client.get(url).content.decode()
-            self.assertIn("data-lang=\"rw\"", html, url)
+            self.assertIn("data-lang-select", html, url)
             self.assertIn("data-theme-toggle", html, url)
             self.assertIn("dark.css", html, url)
         self.client.cookies["nk_lang"] = "rw"
@@ -815,3 +815,118 @@ class AdRotationTests(TestCase):
         img = Image.open(Advertisement.objects.get(pk=ad["id"]).image.path)
         self.assertLessEqual(max(img.size), 1000)
         self.assertEqual(self.client.get(ad["image"]).status_code, 200)
+
+
+class MultiLanguageTests(TestCase):
+    """The language list, the picker, French content and the tools for adding more languages."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed", verbosity=0, demo_users=True)
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.client.login(username="demo", password="demo12345")
+
+    def test_detect_prefers_supported_language_by_quality(self):
+        from . import languages
+        self.assertEqual(languages.detect("fr-FR,fr;q=0.9,en;q=0.8"), "fr")
+        self.assertEqual(languages.detect("de,rw;q=0.5"), "rw")
+        self.assertEqual(languages.detect("de-DE"), "en")
+        self.assertEqual(languages.detect(""), "en")
+
+    def test_cookie_beats_browser_and_unknown_cookie_is_ignored(self):
+        r = self.client.get("/", HTTP_ACCEPT_LANGUAGE="fr")
+        self.assertContains(r, '<html lang="fr"')
+        self.client.cookies["nk_lang"] = "rw"
+        self.assertContains(self.client.get("/", HTTP_ACCEPT_LANGUAGE="fr"), '<html lang="rw"')
+        self.client.cookies["nk_lang"] = "xx"
+        self.assertContains(self.client.get("/"), '<html lang="en"')
+
+    def test_picker_is_a_dropdown_listing_every_language(self):
+        html = self.client.get("/").content.decode()
+        self.assertIn("data-lang-select", html)
+        for label in ("English", "Ikinyarwanda", "Français"):
+            self.assertIn(label, html)
+        self.assertIn("lang/fr.js", self.client.get("/", HTTP_ACCEPT_LANGUAGE="fr").content.decode())
+        self.assertNotIn("lang/", self.client.get("/").content.decode().split("i18n.js")[0].split("prefs.js")[-1])
+
+    def test_french_content_from_api_with_english_fallback(self):
+        self.client.cookies["nk_lang"] = "fr"
+        foods = self.client.get("/api/foods/").json()["foods"]
+        avocat = next(f for f in foods if f["name"] == "Avocat")
+        self.assertEqual(avocat["kinyarwanda_name"], "Avoka")
+        self.assertIn("onctueux", avocat["summary"])
+        detail = self.client.get(f"/api/foods/{avocat['id']}/").json()["food"]
+        self.assertTrue(detail["untranslated"])  # cautions have no French yet
+        self.assertTrue(detail["cautions"])  # but English text is still shown
+        recipes = self.client.get("/api/recipes/").json()["recipes"]
+        self.assertTrue(any(r["title"] == "Isombe à la patate douce" for r in recipes))
+
+    def test_translation_edit_shows_immediately_and_french_search_works(self):
+        from .models import Translation
+        self.client.cookies["nk_lang"] = "fr"
+        r = Recipe.objects.get(title="Isombe with Sweet Potato")
+        Translation.objects.update_or_create(lang="fr", model="recipe", object_id=r.pk, field="instructions", defaults={"text": "Étape un\nÉtape deux"})
+        data = self.client.get(f"/api/recipes/{r.pk}/").json()
+        self.assertEqual(data["instructions"], ["Étape un", "Étape deux"])
+        self.assertFalse(data["untranslated"])
+        hits = self.client.get("/api/recipes/?q=patate").json()["recipes"]
+        self.assertTrue(any(x["id"] == r.pk for x in hits))
+
+    def test_csv_export_and_import_round_trip(self):
+        import io
+        from . import translations
+        from .models import Translation
+        out = io.StringIO()
+        n = translations.export_csv("fr", out, only_missing=True)
+        self.assertGreater(n, 0)
+        rows = out.getvalue().splitlines()
+        self.assertTrue(rows[0].startswith("model,id,field"))
+        fish = Food.objects.get(name="Tilapia (Lake Kivu)")
+        csv_in = io.StringIO("model,id,field,label,english,translation\n"
+                             f"food,{fish.pk},benefits,x,y,Riche en protéines\n"
+                             f"food,{fish.pk},bogus,x,y,nope\n"
+                             f"nothing,1,name,x,y,nope\n"
+                             f"food,{fish.pk},tips,x,y,\n")
+        saved, skipped = translations.import_csv("fr", csv_in)
+        self.assertEqual((saved, skipped), (1, 3))
+        self.assertEqual(Translation.objects.get(lang="fr", model="food", object_id=fish.pk, field="benefits").text, "Riche en protéines")
+
+    def test_seed_does_not_overwrite_reviewed_french(self):
+        from .models import Translation
+        av = Food.objects.get(name="Avocado")
+        Translation.objects.filter(lang="fr", model="food", object_id=av.pk, field="summary").update(text="Relu par un expert")
+        call_command("seed", verbosity=0)
+        self.assertEqual(Translation.objects.get(lang="fr", model="food", object_id=av.pk, field="summary").text, "Relu par un expert")
+
+    def test_langtool_scaffold_and_check(self):
+        import os
+        from io import StringIO
+        from pathlib import Path
+        from unittest import mock
+        from . import languages
+        from .management.commands import langtool
+        out = StringIO()
+        call_command("langtool", "check", "fr", stdout=out)
+        self.assertIn("interface strings translated", out.getvalue())
+        with mock.patch.object(languages, "LANGUAGES", languages.LANGUAGES + [{"code": "sw", "name": "Swahili", "native": "Kiswahili"}]), \
+                mock.patch.object(languages, "CODES", languages.CODES + ["sw"]):
+            path = Path(langtool.LANG_DIR) / "sw.js"
+            try:
+                call_command("langtool", "scaffold", "sw", stdout=StringIO())
+                text = path.read_text(encoding="utf-8")
+                self.assertIn('.sw = {', text)
+                self.assertIn('"Meals": ""', text)
+            finally:
+                if path.exists():
+                    os.remove(path)
+
+    def test_dictionaries_are_valid_and_cover_the_same_core_strings(self):
+        from .management.commands.langtool import LANG_DIR, load
+        fr, rw = load(LANG_DIR / "fr.js"), load(LANG_DIR / "rw.js")
+        for key in ("Meals", "Pantry", "Learn", "Profile", "Sign out", "Filters", "Find a meal"):
+            self.assertTrue(fr.get(key), key)
+            self.assertTrue(rw.get(key), key)

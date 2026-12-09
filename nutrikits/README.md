@@ -124,3 +124,24 @@ kits/tests.py            70 tests (python manage.py test)
 The interface no longer uses emoji as icons. Icons are an illustrated SVG set (dark outline, soft pastel fills) kept in one file, `kits/templates/kits/_icons.html`. Use one with `<svg class="ic"><use href="#i-bowl"/></svg>`, or `ic("bowl")` in JavaScript (`static/kits/js/ui.js`). Colours come from CSS variables (`--ic1`…`--ic6`) so dark mode works automatically. Styles for this layer are in `static/kits/css/ux.css`.
 
 Food and meal cards now draw an icon by food type or meal type. The old emoji fields still exist in the database but are no longer shown (the dashboard hides the emoji box).
+
+## Languages (English, Kinyarwanda, French) and adding more
+
+Pick a language from the dropdown in the top bar. The choice is remembered. With no choice yet, the browser's language is used when we support it, otherwise English. Anything not translated yet shows in English, so a partly translated language is safe to publish.
+
+A language has two parts:
+
+1. **Interface text** (buttons, headings, help text): one file per language, `kits/static/kits/js/lang/<code>.js`. English is the original, so it has no file.
+2. **Content** (recipes, foods, guides, health focuses, ingredient names): stored in the database in the `Translation` table, so adding a language never needs a database change.
+
+### Add a new language, for example Swahili (`sw`)
+
+1. Add one line to `LANGUAGES` in `kits/languages.py`: `{"code": "sw", "name": "Swahili", "native": "Kiswahili"}`. It appears in the dropdown straight away.
+2. Run `python manage.py langtool scaffold sw`. It writes `lang/sw.js` listing every interface sentence with an empty value. Fill the values in (a native speaker should review them). Run `python manage.py langtool check sw` any time to see what is still missing.
+3. Translate content, either way:
+   - **Spreadsheet:** `python manage.py translations export sw > sw.csv`, fill the last column (`translation`), then `python manage.py translations import sw sw.csv`. Use `--missing` to export only what is not translated yet.
+   - **Admin:** add rows in Django admin under "Translations" (language, model, object id, field, text).
+
+No other code changes are needed. French is included as a working example: `lang/fr.js`, the starter content in `kits/knowledge_fr.py` (loaded by `seed`, which never overwrites text you have edited), and `fr` rows in the Translation table.
+
+All French and Kinyarwanda text written so far is an AI draft. Have a native speaker, and for health content a dietitian, review it before you rely on it.

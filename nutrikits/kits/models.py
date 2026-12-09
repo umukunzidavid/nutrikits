@@ -4,7 +4,8 @@ import uuid
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models.signals import post_delete
+from django.core.cache import cache
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
@@ -317,3 +318,27 @@ def delete_image_file(sender, instance, **kwargs):
 def delete_video_file(sender, instance, **kwargs):
     if instance.video_file:
         instance.video_file.delete(save=False)
+
+
+class Translation(models.Model):
+    """
+    Translated text for any language, so a new language needs no database change.
+    One row = one field of one object, for example (fr, recipe, 3, title). Missing rows fall back to English.
+    """
+    lang = models.CharField(max_length=8, db_index=True, help_text="Language code, for example fr")
+    model = models.CharField(max_length=30, help_text="recipe, food, article, healthfocus or ingredient")
+    object_id = models.PositiveIntegerField()
+    field = models.CharField(max_length=30, help_text="title, summary, body ...")
+    text = models.TextField(blank=True)
+
+    class Meta:
+        unique_together = ("lang", "model", "object_id", "field")
+        ordering = ("lang", "model", "object_id", "field")
+
+    def __str__(self):
+        return f"[{self.lang}] {self.model} #{self.object_id} {self.field}"
+
+
+@receiver([post_save, post_delete], sender=Translation)
+def _clear_translation_cache(sender, instance, **kwargs):
+    cache.delete(f"nk_tr_{instance.lang}")

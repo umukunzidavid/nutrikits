@@ -22,7 +22,7 @@
 <div id="toasts" aria-live="polite"></div>
 <script src="{% static 'kits/js/prefs.js' %}" defer></script>
 <script src="{% static 'kits/js/copy.js' %}" defer></script>
-{% if lang == 'rw' %}<script src="{% static 'kits/js/lang/rw.js' %}"></script><script src="{% static 'kits/js/i18n.js' %}"></script>{% endif %}
+{% if lang_dictionary %}<script src="{% static 'kits/js/lang/' %}{{ lang }}.js"></script><script src="{% static 'kits/js/i18n.js' %}"></script>{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,0 +1,100 @@
+"""French starter content (DRAFT, written by an AI assistant: needs review by a French speaker and a dietitian).
+Loaded by `manage.py seed` into the Translation table, only where no French text exists yet, so reviewed edits are never overwritten."""
+
+FOCUS_FR = {
+    "diabetes": ("Adapté au diabète", "Repas à faible indice glycémique et riches en fibres"),
+    "hypertension": ("Hypertension", "Repas pauvres en sodium et riches en potassium"),
+    "anaemia": ("Anémie / Apport en fer", "Repas riches en fer et en vitamine C"),
+    "maternal": ("Maternité et grossesse", "Folates, calcium et protéines pour les mères"),
+    "child": ("Nutrition de l'enfant", "Repas qui soutiennent la croissance des enfants"),
+    "weight": ("Gestion du poids", "Repas rassasiants aux calories maîtrisées"),
+    "heart": ("Santé du cœur", "Bonnes graisses, peu de graisses saturées"),
+}
+
+INGREDIENT_FR = {
+    "Sweet potato": "Patate douce", "Irish potato": "Pomme de terre", "Cassava flour": "Farine de manioc", "Sorghum flour": "Farine de sorgho",
+    "Maize flour": "Farine de maïs", "Rice": "Riz", "Red kidney beans": "Haricots rouges", "Peas": "Petits pois", "Groundnuts": "Arachides",
+    "Cassava leaves": "Feuilles de manioc", "Amaranth leaves": "Feuilles d'amarante", "Spinach": "Épinards", "Carrot": "Carotte", "Tomato": "Tomate",
+    "Onion": "Oignon", "Garlic": "Ail", "Green banana (matoke)": "Banane plantain verte (matoke)", "Pumpkin": "Citrouille", "Eggplant": "Aubergine",
+    "Cabbage": "Chou", "Avocado": "Avocat", "Banana (ripe)": "Banane mûre", "Passion fruit": "Fruit de la passion", "Tilapia (Lake Kivu)": "Tilapia (lac Kivu)",
+    "Chicken breast": "Blanc de poulet", "Eggs": "Œufs", "Small dried fish (isambaza)": "Petits poissons séchés (isambaza)", "Goat meat": "Viande de chèvre",
+    "Milk": "Lait", "Yoghurt (ikivuguto)": "Lait fermenté (ikivuguto)", "Cooking oil": "Huile de cuisson", "Salt": "Sel", "Ginger": "Gingembre",
+    "Rwandan tea leaves": "Feuilles de thé rwandais", "Honey": "Miel",
+}
+
+# food name -> (French name, French summary)
+FOOD_FR = {
+    "Avocado": ("Avocat", "Un fruit onctueux riche en graisses insaturées, en fibres et en potassium."),
+    "Banana (ripe)": ("Banane mûre", "Un fruit rapide et rassasiant qui apporte de l'énergie et du potassium."),
+    "Mango": ("Mangue", "Un fruit sucré de saison, plein de vitamine C et de caroténoïdes."),
+    "Passion fruit": ("Fruit de la passion", "Un fruit acidulé et parfumé, avec beaucoup de fibres dans ses graines."),
+    "Pineapple": ("Ananas", "Un fruit tropical juteux, riche en vitamine C."),
+    "Papaya": ("Papaye", "Un fruit tendre et sucré, riche en vitamine C et en caroténoïdes."),
+    "Orange": ("Orange", "Un agrume bien connu, excellente source de vitamine C."),
+    "Amaranth leaves": ("Feuilles d'amarante", "Un légume-feuille traditionnel très riche en nutriments."),
+    "Cassava leaves": ("Feuilles de manioc", "Feuilles pilées pour l'isombe, riches en protéines, vitamines et minéraux pour des feuilles."),
+    "Spinach": ("Épinards", "Un légume-feuille tendre riche en vitamines."),
+    "Cabbage": ("Chou", "Un légume bon marché et qui se conserve longtemps, riche en vitamine C et en fibres."),
+    "Carrot": ("Carotte", "Un légume-racine sucré riche en caroténoïdes."),
+    "Tomato": ("Tomate", "Un produit de base qui apporte saveur, vitamine C et lycopène."),
+    "Eggplant": ("Aubergine", "Un légume tendre qui s'imprègne des saveurs."),
+    "Pumpkin": ("Citrouille", "Une courge douce et sucrée, riche en caroténoïdes."),
+    "Onion": ("Oignon", "La base de saveur de presque tous les plats."),
+    "Garlic": ("Ail", "Un aromate puissant utilisé en petites quantités."),
+    "Sweet potato": ("Patate douce", "Une racine rassasiante ; la variété à chair orange est riche en vitamine A."),
+    "Irish potato": ("Pomme de terre", "Un féculent courant, rassasiant et bon marché."),
+    "Maize flour": ("Farine de maïs", "La base de l'ugali / ubugari et des bouillies."),
+    "Sorghum flour": ("Farine de sorgho", "Une céréale traditionnelle naturellement sans gluten."),
+    "Green banana (matoke)": ("Banane plantain verte (matoke)", "Bananes à cuire, un féculent de base dans une grande partie du Rwanda."),
+    "Red kidney beans": ("Haricots rouges", "Un pilier de la nutrition rwandaise : protéines, fer et fibres à bas prix."),
+    "Peas": ("Petits pois", "De petites légumineuses riches en protéines et en fibres."),
+    "Groundnuts": ("Arachides", "Une légumineuse riche en énergie, avec des protéines et de bonnes graisses."),
+    "Eggs": ("Œufs", "Une protéine complète et abordable."),
+    "Tilapia (Lake Kivu)": ("Tilapia (lac Kivu)", "Un poisson d'eau douce : protéines maigres et vitamine B12."),
+    "Small dried fish (isambaza)": ("Petits poissons séchés (isambaza)", "De petits poissons mangés entiers avec leurs arêtes, qui apportent calcium et oméga-3."),
+    "Chicken breast": ("Blanc de poulet", "Une viande maigre riche en protéines."),
+    "Goat meat": ("Viande de chèvre", "Une viande rouge traditionnelle qui apporte fer et zinc."),
+    "Milk": ("Lait", "Une source de calcium, de protéines et de vitamine B12."),
+    "Yoghurt (ikivuguto)": ("Lait fermenté (ikivuguto)", "Du lait fermenté traditionnel."),
+    "Honey": ("Miel", "Un édulcorant naturel, mais qui reste un sucre."),
+    "Ginger": ("Gingembre", "Une racine réchauffante utilisée en infusion et en cuisine."),
+}
+
+GUIDE_FR = {
+    "Build a balanced plate": ("Composer une assiette équilibrée", "Une façon simple de vérifier n'importe quel repas."),
+    "Why variety and colour matter": ("Pourquoi la variété et les couleurs comptent", "Aucun aliment ne contient tout."),
+    "Food safety at home": ("Hygiène alimentaire à la maison", "Beaucoup de maladies viennent de la manière dont on manipule les aliments, pas des aliments eux-mêmes."),
+    "Water and sugary drinks": ("L'eau et les boissons sucrées", "Ce que vous buvez compte aussi."),
+    "Reading a food label": ("Lire une étiquette alimentaire", "Comment vérifier rapidement un produit emballé."),
+    "Eating well on a small budget": ("Bien manger avec un petit budget", "Manger sainement n'a pas besoin d'être cher."),
+    "Using NutriKits safely with a health condition": ("Utiliser NutriKits en sécurité avec un problème de santé", "Nos repas sont des suggestions, pas un traitement."),
+    "Feeding babies and young children": ("Nourrir les bébés et les jeunes enfants", "Points généraux. Votre clinique connaît le mieux votre enfant."),
+}
+
+# recipe title -> (French title, French description, French nutrition note)
+RECIPE_FR = {
+    "Isombe with Sweet Potato": ("Isombe à la patate douce", "Un classique rwandais : feuilles de manioc pilées mijotées dans une sauce à l'arachide, servies avec de la patate douce bouillie.",
+        "Les feuilles de manioc et la patate douce apportent des glucides à libération lente et beaucoup de fibres, ce qui aide à stabiliser la glycémie."),
+    "Beans & Amaranth Iron Plate": ("Assiette de fer haricots et amarante", "De bons haricots rouges avec des feuilles de dodo et de la tomate, servis avec de l'ugali.",
+        "Les haricots et le dodo sont une excellente source de fer végétal ; la vitamine C de la tomate améliore l'absorption."),
+    "Grilled Lake Kivu Tilapia": ("Tilapia grillé du lac Kivu", "Tilapia entier grillé au gingembre et à l'ail, avec une salsa de tomates fraîches et des pommes de terre bouillies.",
+        "Des protéines maigres et des oméga-3 qui soutiennent la santé du cœur et la tension. Cuisiné avec très peu de sel."),
+    "Umutsima Cassava-Sorghum Bowl": ("Bol umutsima manioc-sorgho", "Un bol chaud façon bouillie de sorgho et de manioc, garni de banane et d'un filet de miel.",
+        "Le sorgho est une céréale complète à faible indice glycémique, un bon choix pour les personnes qui gèrent un diabète."),
+    "Avocado & Egg Breakfast Plate": ("Petit-déjeuner avocat et œufs", "Œufs brouillés moelleux avec avocat mûr et tomate.",
+        "Les graisses mono-insaturées de l'avocat et les protéines complètes des œufs soutiennent la santé du cœur et rassasient."),
+    "Pumpkin & Carrot Child Mash": ("Purée citrouille et carotte pour enfants", "Une purée douce et lisse de citrouille, carotte et pomme de terre, avec un œuf dur à côté.",
+        "Des légumes tendres riches en vitamine A, avec des protéines ajoutées pour soutenir la croissance des jeunes enfants."),
+    "Spinach & Chicken Iron Stew": ("Ragoût de poulet et épinards riche en fer", "Poulet tendre mijoté avec des épinards et de la tomate, servi avec du riz à la vapeur.",
+        "Le poulet et les épinards associent fer héminique et non héminique ; un trait de fruit de la passion ajoute de la vitamine C."),
+    "Matoke with Groundnut Sauce": ("Matoke à la sauce arachide", "Banane plantain verte à la vapeur avec une sauce crémeuse d'arachides et de légumes, très peu salée.",
+        "Le matoke est riche en potassium, qui aide à contrebalancer l'effet du sodium sur la tension."),
+    "Isambaza & Cabbage Skillet": ("Poêlée d'isambaza et de chou", "Isambaza croustillants sautés avec du chou et de la tomate, accompagnés de patate douce bouillie.",
+        "De petits poissons entiers qui apportent calcium et oméga-3 ; un choix très nourrissant pour les mères et les enfants."),
+    "Ikivuguto & Fruit Snack Cup": ("Coupe collation ikivuguto et fruits", "Ikivuguto frais en couches avec banane et fruit de la passion.",
+        "Le lait fermenté apporte des probiotiques et du calcium, et les fruits de la vitamine C et des fibres."),
+    "Ginger Tea & Sweet Potato Snack": ("Thé au gingembre et patate douce", "Thé rwandais infusé au gingembre frais et au lait, servi avec de la patate douce au four.",
+        "Une collation pauvre en sodium et riche en fibres, avec du gingembre réchauffant ; elle convient bien à une alimentation adaptée à l'hypertension."),
+    "Eggplant & Bean Lunch Bowl": ("Bol déjeuner aubergine et haricots", "Aubergine rôtie avec un ragoût de haricots et de tomates sur une petite portion de riz.",
+        "Beaucoup de fibres et de protéines végétales, sans sucre ajouté, pour une glycémie stable."),
+}
