@@ -1,6 +1,6 @@
 /* NutriKits Rwanda: calmer, more human layer on top of app.css (illustrated icons, expanders, finder, Learn). */
 :root { --lilac: #e6e0f6; --sand: #f1ece0; }
-html[data-theme="dark"] { --lilac: #2c2840; --sand: #262e29; }
+html[data-theme="dark"] { --lilac: #2c2840; --sand: #1d2840; }
 
 /* tones are flat pastel, like the icon set */
 .tone-fruit { background: var(--pink); } .tone-vegetable { background: var(--mint); } .tone-grain { background: var(--yellow); }
@@ -113,7 +113,7 @@ html[data-theme="dark"] .featured .fart { background: rgba(0, 0, 0, .22); }
 
 /* stickers: illustrated icons on soft tiles (replace the floating emojis) */
 .float.sticker { font-size: 1rem; background: #fffdf7; border: 2px solid var(--ic-line); border-radius: 22px; padding: .6rem; filter: none; box-shadow: 4px 4px 0 rgba(20, 40, 30, .35); opacity: 1; display: grid; place-items: center; }
-html[data-theme="dark"] .float.sticker { background: #26332c; }
+html[data-theme="dark"] .float.sticker { background: #22304a; }
 .hero2-card .float.hs1 { left: 47%; top: 5%; } .hero2-card .float.hs2 { right: 2%; top: 4%; }
 .hero2-card .float.hs3 { left: 47%; bottom: 6%; } .hero2-card .float.hs4 { right: 2%; bottom: 5%; }
 .mock-emoji .ic, .cta-emojis .ic, .s-ico .ic, .sc span .ic { width: 2.2rem; height: 2.2rem; }
@@ -152,3 +152,48 @@ details.sc h3 { margin: 0; flex: 1; } details.sc[open] .chev { transform: rotate
   .lmenu li > a, .has-dd > button { padding: .45rem .5rem; font-size: .86rem; } .lnav .lbtn { padding: .45rem .8rem; font-size: .84rem; }
   .brand { font-size: 1.05rem; } .lnav .lang-select select { font-size: .8rem; max-width: 7.2rem; padding-left: 1.8rem; }
 }
+
+/* ---------- Did you know? (Avoka the avocado) ---------- */
+:root { --av-skin: #8fcf9f; --av-flesh: #f3f0b5; --av-pit: #d9a36f; --av-leaf: #b9e6c3; --av-cheek: #ffb3c1; }
+html[data-theme="dark"] { --av-skin: #4f9b69; --av-flesh: #cfd08a; --av-pit: #b9814f; --av-leaf: #7fc08f; --av-cheek: #e08fa0; }
+.av { stroke: var(--ic-line); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; fill: none; overflow: visible; }
+.av .av-skin { fill: var(--av-skin); } .av .av-flesh { fill: var(--av-flesh); } .av .av-pit { fill: var(--av-pit); } .av .av-leaf { fill: var(--av-leaf); }
+.av .av-shadow { fill: var(--ic-line); opacity: .12; stroke: none; } .av .av-shine { stroke: #fff; opacity: .7; } .av .av-eye { fill: var(--ic-line); stroke: none; }
+.av .av-glass { fill: #fff; fill-opacity: .35; } .av .av-cheek { fill: var(--av-cheek); stroke: none; } .av .av-mouth { fill: #8a3a3a; opacity: 0; } .av .av-arm { stroke-width: 3.4; } .av .av-hand { fill: var(--av-skin); }
+.av .av-body { transform-origin: 60px 110px; animation: avbob 4.5s ease-in-out infinite; }
+.av .av-eyes { transform-origin: 60px 55px; animation: avblink 5s infinite; }
+.av .av-wave { transform-origin: 96px 76px; animation: avwave 3.2s ease-in-out infinite; }
+.dyk.talking .av-mouth { animation: avtalk .22s ease-in-out infinite alternate; } .dyk.talking .av-smile { opacity: 0; }
+@keyframes avbob { 50% { transform: translateY(-3px) rotate(-1.5deg); } }
+@keyframes avblink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes avwave { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-16deg); } 80% { transform: rotate(8deg); } 90% { transform: rotate(-10deg); } }
+@keyframes avtalk { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dykbar { from { width: 0; } to { width: 100%; } }
+@keyframes dykswap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.dyk { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; align-items: center; margin: 1.1rem 0; }
+.dyk-av { width: 112px; height: 112px; border: 0; background: var(--mint); border-radius: 50%; padding: .5rem; cursor: pointer; display: grid; place-items: center; transition: transform .2s var(--ease); }
+.dyk-av:hover { transform: scale(1.05) rotate(-3deg); } .dyk-av:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; } .dyk-av .av { width: 100%; height: 100%; }
+.dyk-bubble { position: relative; background: var(--card); border: 1.5px solid var(--ic-line); border-radius: 22px; padding: .9rem 1.1rem 1rem; box-shadow: 4px 4px 0 var(--ic-line); }
+.dyk-bubble::before { content: ""; position: absolute; left: -11px; top: 38px; width: 18px; height: 18px; background: var(--card); border-left: 1.5px solid var(--ic-line); border-bottom: 1.5px solid var(--ic-line); transform: rotate(45deg); }
+.dyk-bubble:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+.dyk-top { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.dyk-tag { display: inline-flex; align-items: center; gap: .35rem; font: 700 .78rem Inter, sans-serif; letter-spacing: .05em; text-transform: uppercase; color: var(--green-dark, var(--green)); }
+.dyk-tag .ic { width: 1.2rem; height: 1.2rem; }
+.dyk-cat { font-size: .74rem; font-weight: 600; background: var(--yellow); color: #4a3d12; padding: .15rem .6rem; border-radius: 999px; }
+html[data-theme="dark"] .dyk-cat { color: #f3e6b5; }
+.dyk-text { font: 600 1.12rem/1.5 Fraunces, Georgia, serif; margin: .55rem 0 .8rem; min-height: 3em; }
+.dyk.swap .dyk-text { animation: dykswap .45s var(--ease); }
+.dyk-foot { display: flex; align-items: center; gap: .8rem; }
+.dyk-count { font-size: .76rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dyk-bar { flex: 1; height: 5px; border-radius: 9px; background: var(--sand); overflow: hidden; } .dyk-bar i { display: block; height: 100%; width: 0; background: var(--green); border-radius: 9px; }
+.dyk-ctl { display: flex; gap: .35rem; } .dyk-ctl .car-btn { width: 36px; height: 36px; }
+.dyk-ctl .ic.left { transform: rotate(90deg); } .dyk-ctl .ic.right { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .av *, .dyk * { animation: none !important; } .dyk-bar i { width: 100%; opacity: .25; } }
+@media (max-width: 640px) {
+  .dyk { grid-template-columns: 1fr; justify-items: start; } .dyk-av { width: 84px; height: 84px; margin-left: .3rem; }
+  .dyk-bubble { width: 100%; } .dyk-bubble::before { left: 34px; top: -11px; transform: rotate(135deg); } .dyk-text { font-size: 1.02rem; }
+}
+/* big version for the landing page */
+.sec .dyk { max-width: 880px; margin: 0 auto; } .sec .dyk-av { width: 150px; height: 150px; } .sec .dyk-text { font-size: 1.3rem; }
+@media (max-width: 640px) { .sec .dyk-av { width: 100px; height: 100px; } .sec .dyk-text { font-size: 1.1rem; } }

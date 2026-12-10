@@ -20,6 +20,7 @@ from django.views.decorators.http import require_http_methods
 from . import languages
 from .models import KIND_ICONS
 from .models import (
+    Fact,
     Advertisement,
     HealthFocus,
     Ingredient,
@@ -119,6 +120,15 @@ def food_to_dict(f, full=False, lang="en"):
                 for ri in f.ingredient.recipe_items.filter(recipe__is_published=True).select_related("recipe")[:6]
             ]
     return d
+
+
+def api_facts(request):
+    """Public: the 'Did you know?' facts in the visitor's language. Contains no personal data."""
+    lang = lang_of(request)
+    labels = dict(Fact.CATEGORIES)
+    facts = [{"id": f.id, "text": tr(f, "text", lang), "category": f.category, "label": labels.get(f.category, "")}
+             for f in Fact.objects.filter(is_published=True)]
+    return JsonResponse({"facts": facts, "interval_ms": 5 * 60 * 1000})
 
 
 @api_login_required

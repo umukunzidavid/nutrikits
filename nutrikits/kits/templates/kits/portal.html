@@ -46,6 +46,8 @@
       <div class="track" id="closest-track"></div>
     </div>
 
+    <div data-dyk></div>
+
     <h2 class="sect-title">Find a meal</h2>
     <div class="finder">
       <div class="toolbar">
@@ -112,6 +114,7 @@
       <summary><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>General information, not medical advice</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <p>Ask your doctor, nurse or dietitian what suits <i>you</i>, especially with a health condition, allergy, pregnancy or medicines.</p>
     </details>
+    <div data-dyk></div>
     <div class="ad-rotator-host" data-ad-rotator data-placement="learn"></div>
 
     <div id="featured" class="featured" hidden></div>
@@ -149,4 +152,4 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="{% static 'kits/js/portal.js' %}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'kits/js/portal.js' %}"></script><script type="module" src="{% static 'kits/js/dyk.js' %}"></script>{% endblock %}

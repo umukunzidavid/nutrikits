@@ -228,6 +228,7 @@ class Command(BaseCommand):
                 a.title_rw, a.summary_rw = GUIDE_RW[a.title]
                 a.save(update_fields=["title_rw", "summary_rw"])
 
+        self.seed_facts()
         self.seed_translations()
 
         if make_users:
@@ -252,6 +253,15 @@ class Command(BaseCommand):
             f"{Recipe.objects.count()} recipes, {Food.objects.count()} foods, {Article.objects.count()} guides. "
             + ("Test logins -> admin/admin12345, demo/demo12345 (development only)." if make_users else "No test accounts created. Use: python manage.py createsuperuser")
         ))
+
+    def seed_facts(self):
+        """'Did you know?' facts. Created once, never overwritten, so your edits and reviews survive a re-seed."""
+        from kits.knowledge_facts import FACTS
+        from kits.models import Fact, Translation
+        for cat, en, fr, rw in FACTS:
+            fact, _ = Fact.objects.get_or_create(text=en, defaults={"category": cat})
+            for lang, text in (("fr", fr), ("rw", rw)):
+                Translation.objects.get_or_create(lang=lang, model="fact", object_id=fact.pk, field="text", defaults={"text": text})
 
     def seed_translations(self):
         """French starter text. Only fills texts that have no French yet, so reviewed translations are never overwritten."""

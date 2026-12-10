@@ -28,6 +28,7 @@ urlpatterns = [
     path("api/articles/", views.api_articles),
     path("api/articles/<int:pk>/", views.api_article_detail),
     path("api/ads/", views.api_ads),
+    path("api/facts/", views.api_facts),
     # admin dashboard API (staff only)
     path("api/admin/recipes/", views.api_admin_recipes),
     path("api/admin/recipes/<int:pk>/", views.api_admin_recipe_detail),

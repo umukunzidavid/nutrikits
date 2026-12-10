@@ -930,3 +930,42 @@ class MultiLanguageTests(TestCase):
         for key in ("Meals", "Pantry", "Learn", "Profile", "Sign out", "Filters", "Find a meal"):
             self.assertTrue(fr.get(key), key)
             self.assertTrue(rw.get(key), key)
+
+
+class DidYouKnowTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed", verbosity=0, demo_users=True)
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_facts_api_is_public_and_has_no_personal_data(self):
+        d = self.client.get("/api/facts/").json()
+        self.assertGreaterEqual(len(d["facts"]), 30)
+        self.assertEqual(d["interval_ms"], 300000)
+        self.assertEqual(set(d["facts"][0]), {"id", "text", "category", "label"})
+
+    def test_unpublished_facts_are_hidden_and_translations_used(self):
+        from .models import Fact
+        orange = Fact.objects.get(text__startswith="Oranges are a natural cross")
+        self.client.cookies["nk_lang"] = "fr"
+        texts = [f["text"] for f in self.client.get("/api/facts/").json()["facts"]]
+        self.assertTrue(any(t.startswith("L'orange est un croisement") for t in texts))
+        orange.is_published = False
+        orange.save()
+        self.client.cookies["nk_lang"] = "en"
+        self.assertFalse(any(f["id"] == orange.pk for f in self.client.get("/api/facts/").json()["facts"]))
+
+    def test_every_fact_has_french_and_kinyarwanda(self):
+        from .models import Fact, Translation
+        n = Fact.objects.count()
+        for lang in ("fr", "rw"):
+            self.assertEqual(Translation.objects.filter(lang=lang, model="fact", field="text").count(), n)
+
+    def test_pages_include_the_widget(self):
+        self.assertContains(self.client.get("/"), "data-dyk")
+        self.client.login(username="demo", password="demo12345")
+        self.assertContains(self.client.get("/app/"), "dyk.js")

@@ -145,3 +145,17 @@ A language has two parts:
 No other code changes are needed. French is included as a working example: `lang/fr.js`, the starter content in `kits/knowledge_fr.py` (loaded by `seed`, which never overwrites text you have edited), and `fr` rows in the Translation table.
 
 All French and Kinyarwanda text written so far is an AI draft. Have a native speaker, and for health content a dietitian, review it before you rely on it.
+
+## "Did you know?" (Avoka the avocado)
+
+A talking mascot, **Avoka**, tells short, surprising food facts (origins, science, Rwanda, kitchen tips, the body).
+
+- Shown on the **landing page**, and on the **Meals** and **Learn** tabs of the app.
+- Visitors can go back/forward (buttons, arrow keys or swipe). A new fact appears automatically every **5 minutes**; the position is remembered between pages.
+- Facts live in the `Fact` model: add, edit, hide (`is_published`) or record a checker in `reviewed_by` via Django admin. French and Kinyarwanda versions go in **Translations** (model `Fact`, field `text`).
+- 37 starter facts are in `kits/knowledge_facts.py` and loaded with `python manage.py seed`.
+- Avatar: inline SVG in `static/kits/js/dyk.js` (standalone copy: `static/kits/avoka.svg`). Colours follow light/dark mode.
+- The interval is `interval_ms` in `api_facts` (`kits/views.py`).
+- **The facts and their translations are AI-written drafts. Have them checked before launch.**
+
+After updating, run `python manage.py migrate` then `python manage.py seed`.

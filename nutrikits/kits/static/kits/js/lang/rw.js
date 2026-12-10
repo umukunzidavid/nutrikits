@@ -132,6 +132,7 @@
 "Draft · pending expert review":"Igisate · gitegereje isuzumwa ry'inzobere","Nothing found. Try another word, such as the Kinyarwanda name.":"Nta cyabonetse. Gerageza irindi jambo, nk'izina mu Kinyarwanda.",
 "Foods to learn":"Ibiribwa byo kumenya","Learn":"Menya","Care":"Kwitonda","Rich in":"Bikungahaye kuri",
 "Healthy eating made":"Kurya neza","effortless":"byoroshye","Meals built around real dietary needs, cooked from traditional Rwandan ingredients. Tell us what's in your kitchen and we'll show you what to cook, what you still need, and what each food does for your body.":"Amafunguro ateguwe hakurikijwe ibyo umubiri ukeneye, atekwa mu biribwa gakondo by'u Rwanda. Tubwire ibiri mu gikoni cyawe tukwereke icyo wateka, ibikibura, n'akamaro ka buri kiribwa ku mubiri wawe.",
+"Did you know?":"Wari uzi ko?","Previous fact":"Inkuru ibanza","Next fact":"Inkuru ikurikira","Tap Avoka for another fact":"Kanda Avoka ubone indi nkuru","Where it comes from":"Aho bikomoka","Food science":"Ubumenyi ku biribwa","Rwanda":"u Rwanda","Kitchen tip":"Inama yo mu gikoni","Your body":"Umubiri wawe",
 "×":"×"
   },
   /* [regex, replacement]. $1 etc. are captured parts. Tried when there is no exact match. */

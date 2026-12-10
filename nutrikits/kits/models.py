@@ -342,3 +342,19 @@ class Translation(models.Model):
 @receiver([post_save, post_delete], sender=Translation)
 def _clear_translation_cache(sender, instance, **kwargs):
     cache.delete(f"nk_tr_{instance.lang}")
+
+
+class Fact(models.Model):
+    """A short 'Did you know?' fact shown by the talking mascot. Translate it in Admin > Translations (model "fact", field "text")."""
+    CATEGORIES = [("origin", "Where it comes from"), ("science", "Food science"), ("rwanda", "Rwanda"), ("kitchen", "Kitchen tip"), ("body", "Your body")]
+    text = models.CharField(max_length=400)
+    category = models.CharField(max_length=10, choices=CATEGORIES, default="science")
+    reviewed_by = models.CharField(max_length=120, blank=True, help_text="Who checked this fact, for example a nutritionist")
+    is_published = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("id",)
+
+    def __str__(self):
+        return self.text[:70]

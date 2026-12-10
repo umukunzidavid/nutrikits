@@ -1,55 +1,55 @@
-/* NutriKits Rwanda: dark theme. A deep green-grey, never pure black, with softened accents.
+/* NutriKits Rwanda: dark theme. A deep navy blue (like many Google apps), never pure black, with a soft mint accent.
    Applied when <html data-theme="dark">. The first visit follows the device setting; the toggle remembers the choice. */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #141b17; --cream: #1a231e; --card: #1e2823;
-  --ink: #e6ece8; --muted: #9baba3; --line: #2e3b34;
-  --green: #4fbf86; --green-dark: #2f9a63; --g1: #2a8a59; --g2: #35a56d; --g3: #4fbf86;
-  --green-soft: #1f3a2d; --mint: #1f3a2d;
-  --pink: #3c2634; --yellow: #3b3418; --blue: #1f3045; --peach: #3d2d1e;
-  --yellow-d: #f0cf6a; --blue-d: #8fc1f2; --pink-d: #f09acb; --peach-d: #f5b57b;
-  --red: #e0685a;
-  --ic-line: #d4e6da; --ic1: #2f6b4d; --ic2: #8a7126; --ic3: #8a5a37; --ic4: #86485c; --ic5: #365f86; --ic6: #26332c;
+  --bg: #0f1623; --cream: #131c2c; --card: #182236;
+  --ink: #e8edf7; --muted: #9aa8c1; --line: #28364f;
+  --green: #5fd3a2; --green-dark: #2f9f78; --g1: #1f8f6c; --g2: #2aa67d; --g3: #5fd3a2;
+  --green-soft: #17323f; --mint: #162b3e;
+  --pink: #35243a; --yellow: #373320; --blue: #1b3050; --peach: #35293a;
+  --yellow-d: #f0cf6a; --blue-d: #8fb8f5; --pink-d: #f09acb; --peach-d: #f5b57b;
+  --red: #ec7a6c;
+  --ic-line: #d6e4f5; --ic1: #2c6b6a; --ic2: #8a7126; --ic3: #8a5a37; --ic4: #86485c; --ic5: #35599a; --ic6: #26324a;
   --shadow: 0 2px 12px rgba(0, 0, 0, .35); --lift: 0 18px 36px rgba(0, 0, 0, .5);
 }
 html[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
-html[data-theme="dark"] a { color: #7fd6a5; }
-html[data-theme="dark"] em { color: #7fd6a5; }
+html[data-theme="dark"] a { color: #86dbc0; }
+html[data-theme="dark"] em { color: #86dbc0; }
 html[data-theme="dark"] code { background: var(--green-soft); color: var(--ink); }
 
 /* inputs and buttons */
-html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background: #18211c; border-color: #3a4a41; color: var(--ink); }
-html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: #7d8d85; }
-html[data-theme="dark"] .btn, html[data-theme="dark"] .car-btn, html[data-theme="dark"] .contact-btn { border-color: #3a4a41; color: var(--ink); }
+html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background: #111a2b; border-color: #33425e; color: var(--ink); }
+html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: #7f8ea8; }
+html[data-theme="dark"] .btn, html[data-theme="dark"] .car-btn, html[data-theme="dark"] .contact-btn { border-color: #33425e; color: var(--ink); }
 html[data-theme="dark"] .btn:hover { background: var(--green-soft); }
 html[data-theme="dark"] .btn.primary, html[data-theme="dark"] .contact-btn.primary { background: var(--g1); border-color: var(--g1); color: #fff; }
 html[data-theme="dark"] .btn.primary:hover { background: var(--g2); }
-html[data-theme="dark"] .lbtn { color: var(--ink); border-color: #3a4a41; }
+html[data-theme="dark"] .lbtn { color: var(--ink); border-color: #33425e; }
 html[data-theme="dark"] .lbtn.solid { background: var(--g1); border-color: var(--g1); }
-html[data-theme="dark"] .tabs button { color: #c4d0c9; }
+html[data-theme="dark"] .tabs button { color: #c3cde0; }
 html[data-theme="dark"] .tabs button:hover { background: var(--green-soft); }
 html[data-theme="dark"] .tabs button.active { background: var(--g1); color: #fff; }
 html[data-theme="dark"] .chip.on, html[data-theme="dark"] .fchip.on, html[data-theme="dark"] .seg button.on, html[data-theme="dark"] .checks label.check:has(input:checked) { background: var(--g1); border-color: var(--g1); color: #fff; }
 html[data-theme="dark"] .chip, html[data-theme="dark"] .seg button, html[data-theme="dark"] .fchip { color: var(--ink); }
 
 /* bars, panels */
-html[data-theme="dark"] .topbar, html[data-theme="dark"] .lnav { background: color-mix(in srgb, #141b17 92%, transparent); border-color: var(--line); }
+html[data-theme="dark"] .topbar, html[data-theme="dark"] .lnav { background: color-mix(in srgb, #0f1623 92%, transparent); border-color: var(--line); }
 html[data-theme="dark"] .lmenu { background: var(--card); }
 html[data-theme="dark"] .lbrand, html[data-theme="dark"] .brand { color: var(--ink); }
-html[data-theme="dark"] .toast { background: #2b3a32; color: #fff; border: 1px solid #3a4a41; }
+html[data-theme="dark"] .toast { background: #26344d; color: #fff; border: 1px solid #33425e; }
 html[data-theme="dark"] .modal-card { background: var(--card); color: var(--ink); }
-html[data-theme="dark"] .modal, html[data-theme="dark"] .backdrop { background: rgba(5, 9, 7, .72); }
+html[data-theme="dark"] .modal, html[data-theme="dark"] .backdrop { background: rgba(3, 6, 12, .72); }
 html[data-theme="dark"] .acc-item, html[data-theme="dark"] .faq, html[data-theme="dark"] .card-l, html[data-theme="dark"] .cmp { background: var(--card); }
 html[data-theme="dark"] .sdots i.on { background: #fff; }
-html[data-theme="dark"] .ph { border-color: #1e2823; }
+html[data-theme="dark"] .ph { border-color: #182236; }
 html[data-theme="dark"] .gallery { background: linear-gradient(180deg, var(--mint), var(--card)); }
-html[data-theme="dark"] .adcard, html[data-theme="dark"] .ad-band { background: linear-gradient(135deg, #1d2620, #222d26); border-color: #3a4a41; }
-html[data-theme="dark"] .ad-cta { background: var(--green-soft); color: #9be6bd; }
+html[data-theme="dark"] .adcard, html[data-theme="dark"] .ad-band { background: linear-gradient(135deg, #16213a, #1a2842); border-color: #33425e; }
+html[data-theme="dark"] .ad-cta { background: var(--green-soft); color: #9fe6cf; }
 html[data-theme="dark"] .empty { background: var(--card); }
-html[data-theme="dark"] .sc { background: #2a2615; border-color: #4a4220; }
-html[data-theme="dark"] .badge { background: var(--card); border-color: #3a4a41; }
-html[data-theme="dark"] .ticker { background: #0f1f17; }
-html[data-theme="dark"] .lfoot { background: #101712; }
+html[data-theme="dark"] .sc { background: #2a2718; border-color: #4a4220; }
+html[data-theme="dark"] .badge { background: var(--card); border-color: #33425e; }
+html[data-theme="dark"] .ticker { background: #0b1220; }
+html[data-theme="dark"] .lfoot { background: #0b111d; }
 
 /* print stays light */
 @media print { html[data-theme="dark"] { color-scheme: light; --bg: #fff; --card: #fff; --ink: #1d2a22; --muted: #62706a; --line: #ddd; } html[data-theme="dark"] body { background: #fff; color: #1d2a22; } }
@@ -71,28 +71,28 @@ html[data-theme="dark"] .lang-sw button.on { background: var(--g1); }
 @media (max-width: 860px) { .lprefs { margin-left: auto; margin-right: .5rem; } .user .prefs { order: -1; } }
 
 /* remaining light surfaces */
-html[data-theme="dark"] .mock-bar, html[data-theme="dark"] .pm-bar, html[data-theme="dark"] .bar { background: #2a3731; }
-html[data-theme="dark"] .pl-bar { background: #3a3620; }
-html[data-theme="dark"] .rtime, html[data-theme="dark"] .meal-time { background: rgba(20, 27, 23, .86); color: var(--ink); }
-html[data-theme="dark"] .c-pink { background: #2c2029; border-color: #4a3043; }
-html[data-theme="dark"] .c-green { background: #1c2f25; border-color: #2d4c3b; }
+html[data-theme="dark"] .mock-bar, html[data-theme="dark"] .pm-bar, html[data-theme="dark"] .bar { background: #26344d; }
+html[data-theme="dark"] .pl-bar { background: #3a361f; }
+html[data-theme="dark"] .rtime, html[data-theme="dark"] .meal-time { background: rgba(15, 22, 35, .86); color: var(--ink); }
+html[data-theme="dark"] .c-pink { background: #291f38; border-color: #45325c; }
+html[data-theme="dark"] .c-green { background: #162b3a; border-color: #27485a; }
 html[data-theme="dark"] .c-yellow { background: #2d2915; border-color: #4a4220; }
-html[data-theme="dark"] .c-blue { background: #1a2736; border-color: #2c4560; }
+html[data-theme="dark"] .c-blue { background: #18264a; border-color: #2c4a7a; }
 html[data-theme="dark"] .safety2, html[data-theme="dark"] .notice { background: #2a2614; border-color: #4a4220; color: var(--ink); }
 html[data-theme="dark"] .notice { border-left-color: #d9b43a; }
 html[data-theme="dark"] .warn-l, html[data-theme="dark"] .notice.red { background: #331f1d; border-color: #5a312c; color: var(--ink); }
 html[data-theme="dark"] .pill.warn { background: #3b3418; color: #f0cf6a; }
 html[data-theme="dark"] .pill.bad { background: #3a2220; color: #f09a8f; }
 html[data-theme="dark"] .pill.blue { background: #1f3045; color: #8fc1f2; }
-html[data-theme="dark"] .pill { color: #9be6bd; }
-html[data-theme="dark"] .rev { background: #3b3418; color: #f0cf6a; } html[data-theme="dark"] .rev.ok { background: #1f3a2d; color: #9be6bd; }
+html[data-theme="dark"] .pill { color: #9fe6cf; }
+html[data-theme="dark"] .rev { background: #3b3418; color: #f0cf6a; } html[data-theme="dark"] .rev.ok { background: #1f3a2d; color: #9fe6cf; }
 html[data-theme="dark"] .pe.c-veg { background: #1f3a2d; } html[data-theme="dark"] .pe.c-pantry { background: #35302a; }
 html[data-theme="dark"] .pe.c-grain { background: #3b3418; } html[data-theme="dark"] .pe.c-fruit { background: #3c2634; }
 html[data-theme="dark"] .modal-card li { color: var(--ink); }
 html[data-theme="dark"] .tone-breakfast, html[data-theme="dark"] .tone-lunch, html[data-theme="dark"] .tone-dinner, html[data-theme="dark"] .tone-snack { color: var(--ink); }
-html[data-theme="dark"] .info-list li { background: #1c2f25; color: var(--ink); }
+html[data-theme="dark"] .info-list li { background: #162b3a; color: var(--ink); }
 html[data-theme="dark"] .info-list.warn li, html[data-theme="dark"] .info-list.caution li { background: #2d2915; }
-html[data-theme="dark"] .info-list.tip li { background: #1a2736; }
+html[data-theme="dark"] .info-list.tip li { background: #18264a; }
 html[data-theme="dark"] .c-protein { background: #3a2422; } html[data-theme="dark"] .c-veg { background: #1f3a2d; }
 @media (max-width: 560px) {
   .lnav-in { gap: .5rem; padding-left: .8rem; padding-right: .8rem; }
@@ -107,9 +107,24 @@ html[data-theme="dark"] .c-protein { background: #3a2422; } html[data-theme="dar
 /* The page follows our own theme switch, not the browser's: stops unstyled controls turning white in light mode. */
 html[data-theme="light"] { color-scheme: light; }
 button { color: inherit; }
-html[data-theme="dark"] .adrot { background: linear-gradient(110deg, #1b2520, #202c25 55%, #1f3a2d); border-color: #3a4a41; }
+html[data-theme="dark"] .adrot { background: linear-gradient(110deg, #1b2520, #202c25 55%, #1f3a2d); border-color: #33425e; }
 html[data-theme="dark"] .adrot-img { background: #3b3418; }
 html[data-theme="dark"] .adrot-cta { background: var(--g1); }
-html[data-theme="dark"] .adrot-dots button { background: #3a4a41; } html[data-theme="dark"] .adrot-dots button.on { background: var(--g3); }
-html[data-theme="dark"] .adrot-note a { color: #7fd6a5; }
+html[data-theme="dark"] .adrot-dots button { background: #33425e; } html[data-theme="dark"] .adrot-dots button.on { background: var(--g3); }
+html[data-theme="dark"] .adrot-note a { color: #86dbc0; }
 html[data-theme="dark"] .adrot-slide, html[data-theme="dark"] .adcard { color: var(--ink); } html[data-theme="dark"] .adrot-cta { color: #fff; }
+
+/* navy refinements */
+html[data-theme="dark"] .adrot { background: linear-gradient(110deg, #131c2c, #182236 55%, #1a2a44); border-color: var(--line); }
+html[data-theme="dark"] .ad-band, html[data-theme="dark"] .adcard { border-color: #33425e; }
+html[data-theme="dark"] .bar { background: #26344d; }
+html[data-theme="dark"] .p-yellow { background: #14213a; } html[data-theme="dark"] .p-peach { background: #1a2038; } html[data-theme="dark"] .p-blue { background: #132843; }
+html[data-theme="dark"] .s-pink { background: #241d3b; } html[data-theme="dark"] .s-yellow { background: #14283f; } html[data-theme="dark"] .s-blue { background: #172a4a; } html[data-theme="dark"] .s-peach { background: #1b2540; }
+html[data-theme="dark"] .safety2 { background: #1a2036; border-color: #5a4f2a; }
+html[data-theme="dark"] .safety-top p { color: var(--muted); }
+html[data-theme="dark"] .mock-label { background: #3a3520; }
+html[data-theme="dark"] .slide p, html[data-theme="dark"] .stat-card p { color: #b4c0d6; }
+html[data-theme="dark"] .big-n { color: var(--green); }
+html[data-theme="dark"] .c-yellow { background: #2a2a2c; border-color: #4a4630; }
+html[data-theme="dark"] .big-n, html[data-theme="dark"] .est, html[data-theme="dark"] .mock-total b { color: var(--green); }
+html[data-theme="dark"] .lfoot { background: #0b111d; }

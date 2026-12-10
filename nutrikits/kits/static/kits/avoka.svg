@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Avoka the avocado"><style>
+.av-shadow{fill:#22352b;opacity:.12}svg{stroke:#22352b;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.av-skin{fill:#8fcf9f}.av-flesh{fill:#f3f0b5}.av-pit{fill:#d9a36f}.av-shine{stroke:#fff;stroke-width:2.4;opacity:.7}.av-leaf{fill:#b9e6c3}
+.av-eye{fill:#22352b;stroke:none}.av-glass{fill:#fff;fill-opacity:.35}.av-cheek{fill:#ffb3c1;stroke:none}.av-mouth{fill:#8a3a3a;opacity:0}
+.av-arm{stroke-width:3.4}.av-hand{fill:#8fcf9f}</style>
+  <ellipse cx="60" cy="113" rx="28" ry="4" class="av-shadow"/>
+  <g class="av-body">
+    <path d="M60 14c23 0 37 27 37 56 0 24-16 40-37 40S23 94 23 70c0-29 14-56 37-56z" class="av-skin"/>
+    <path d="M60 24c17 0 27 22 27 46 0 20-12 31-27 31S33 90 33 70c0-24 10-46 27-46z" class="av-flesh"/>
+    <circle cx="60" cy="82" r="14" class="av-pit"/><path d="M52 77c2-3 5-4 8-4" class="av-shine"/>
+    <path d="M60 14c-2-9 4-13 13-12 1 9-4 14-13 12z" class="av-leaf"/><path d="M60 14v6"/>
+    <g class="av-eyes"><ellipse cx="49" cy="55" rx="3.6" ry="5" class="av-eye"/><ellipse cx="71" cy="55" rx="3.6" ry="5" class="av-eye"/></g>
+    <circle cx="49" cy="55" r="9" class="av-glass"/><circle cx="71" cy="55" r="9" class="av-glass"/><path d="M58 55h4"/>
+    <ellipse cx="40" cy="66" rx="4.5" ry="3" class="av-cheek"/><ellipse cx="80" cy="66" rx="4.5" ry="3" class="av-cheek"/>
+    <path d="M53 65q7 7 14 0" class="av-smile"/>
+    <ellipse cx="60" cy="68" rx="5" ry="4" class="av-mouth"/>
+    <path d="M24 78q-11-1-14-10" class="av-arm"/><circle cx="9.500" cy="65.500" r="4.200" class="av-hand"/>
+    <g class="av-wave"><path d="M96 76q12-3 15-17" class="av-arm"/><circle cx="111.500" cy="56" r="4.200" class="av-hand"/></g>
+  </g></svg>

@@ -2,6 +2,7 @@ from django.contrib import admin
 
 from .models import (
     Advertisement,
+    Fact,
     HealthFocus,
     Ingredient,
     Article,
@@ -76,3 +77,14 @@ class TranslationAdmin(admin.ModelAdmin):
     @admin.display(description="text")
     def short(self, obj):
         return obj.text[:80]
+
+
+@admin.register(Fact)
+class FactAdmin(admin.ModelAdmin):
+    list_display = ("short", "category", "reviewed_by", "is_published")
+    list_filter = ("category", "is_published")
+    search_fields = ("text",)
+
+    @admin.display(description="fact")
+    def short(self, obj):
+        return obj.text[:90]

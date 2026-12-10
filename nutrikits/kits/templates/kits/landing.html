@@ -209,6 +209,10 @@
 </section>
 
 <!-- ============================================================ SAFETY -->
+<section class="sec reveal" id="didyouknow" aria-label="Did you know?">
+  <div data-dyk></div>
+</section>
+
 <section class="sec" id="safety">
   <div class="safety2 reveal">
     <div class="safety-top">
@@ -271,4 +275,4 @@
   </div>
 </footer>
 {% endblock %}
-{% block scripts %}{{ landing_data|json_script:"landing-data" }}<script type="module" src="{% static 'kits/js/landing.js' %}"></script>{% endblock %}
+{% block scripts %}{{ landing_data|json_script:"landing-data" }}<script type="module" src="{% static 'kits/js/landing.js' %}"></script><script type="module" src="{% static 'kits/js/dyk.js' %}"></script>{% endblock %}

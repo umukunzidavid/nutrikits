@@ -1,7 +1,7 @@
 """Which texts can be translated, and a CSV export/import so partners can translate in a spreadsheet."""
 import csv
 
-from .models import Article, Food, HealthFocus, Ingredient, Recipe, Translation
+from .models import Article, Fact, Food, HealthFocus, Ingredient, Recipe, Translation
 from .services import tr_has
 
 # model -> translatable fields. To make another field translatable, add it here.
@@ -11,6 +11,7 @@ FIELDS = {
     Recipe: ["title", "description", "instructions", "doctor_note"],
     Food: ["name", "summary", "nutrients", "benefits", "cautions", "tips"],
     Article: ["title", "summary", "body"],
+    Fact: ["text"],
 }
 BY_NAME = {m._meta.model_name: (m, f) for m, f in FIELDS.items()}
 COLUMNS = ["model", "id", "field", "label", "english", "translation"]
