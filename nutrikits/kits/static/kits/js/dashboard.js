@@ -285,8 +285,18 @@ function shareText(a) {
   return a.live && parts.length ? `weight ${a.weight} = ${parts.join(", ")} of the rotation` : `weight ${a.weight}`;
 }
 
+function showAdPic(url, label, canRemove) {
+  const box = $("#ad-pic");
+  box.hidden = !url;
+  if (!url) return;
+  $("#ad-pic-img").src = url;
+  $("#ad-pic-label").textContent = label;
+  $("#ad-pic-rm-wrap").hidden = !canRemove;
+}
+
 function resetAdForm() {
   $("#ad-form").reset();
+  showAdPic("");
   $("#a-id").value = "";
   $("#ad-title").textContent = "Add a sponsor";
 }
@@ -301,8 +311,9 @@ function adFormData(extra = {}) {
 async function saveAd(e) {
   e.preventDefault();
   try {
-    await api.post("/api/admin/ads/", adFormData());
-    toast("Ad saved", "ok");
+    const hadFile = !!$("#a-image").files.length;
+    const { ad } = await api.post("/api/admin/ads/", adFormData());
+    toast(hadFile && ad.image ? "Ad saved with its new picture" : hadFile ? "Ad saved, but the picture did not attach" : "Ad saved", hadFile && !ad.image ? "err" : "ok");
     resetAdForm();
     loadAds();
   } catch (err) { toast(err.message, "err"); }
@@ -319,6 +330,7 @@ async function onAdAction(e) {
       $("#a-link").value = a.link_url; $("#a-cta").value = a.cta_label; $("#a-place").value = a.placement;
       $("#a-start").value = a.starts_on; $("#a-end").value = a.ends_on; $("#a-active").checked = a.is_active; $("#a-weight").value = a.weight;
       $("#ad-title").textContent = `Editing: ${a.sponsor}`;
+      showAdPic(a.image, a.image ? "Current picture. Choose a file below to replace it." : "", !!a.image);
       $("#ad-form").scrollIntoView({ behavior: "smooth", block: "center" });
     } else if (b.dataset.adToggle) {
       const a = find(b.dataset.adToggle);
@@ -373,6 +385,11 @@ function bind() {
   });
   $("#ing-form").addEventListener("submit", saveIngredient);
   $("#ad-form").addEventListener("submit", saveAd);
+  $("#a-image").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    if (f) showAdPic(URL.createObjectURL(f), "New picture (not saved yet). Press Save ad.", false);
+    else showAdPic("");
+  });
   $("#ad-reset").addEventListener("click", resetAdForm);
   $("#ad-list").addEventListener("click", onAdAction);
 }

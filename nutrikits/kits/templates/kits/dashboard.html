@@ -123,6 +123,13 @@
         <label>Starts <span class="tiny muted">(optional)</span><input id="a-start" name="starts_on" type="date"></label>
         <label>Ends <span class="tiny muted">(optional)</span><input id="a-end" name="ends_on" type="date"></label>
         <label class="grow">Picture <span class="tiny muted">(JPG, PNG or WebP, max 5 MB)</span><input id="a-image" name="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <div class="ad-pic grow" id="ad-pic" hidden>
+          <img id="ad-pic-img" alt="" class="ad-pic-img">
+          <div class="stack" style="gap:.3rem">
+            <b id="ad-pic-label" class="tiny"></b>
+            <label class="check tiny" id="ad-pic-rm-wrap" hidden><input type="checkbox" name="remove_image" value="1" id="a-remove"> Remove this picture</label>
+          </div>
+        </div>
       </div>
       <label class="check"><input type="checkbox" id="a-active" checked> Active</label>
       <p class="tiny muted" style="margin:0">Only accept ads that make no health or medical claims. Every ad is labelled "Sponsored" and "not medical advice" for visitors.</p>

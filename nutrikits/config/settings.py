@@ -53,8 +53,8 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "kits",  # before staticfiles on purpose: its runserver keeps CSS/JS fresh while developing
     "django.contrib.staticfiles",
-    "kits",
 ]
 
 MIDDLEWARE = [

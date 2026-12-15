@@ -197,3 +197,5 @@ html[data-theme="dark"] .dyk-cat { color: #f3e6b5; }
 /* big version for the landing page */
 .sec .dyk { max-width: 880px; margin: 0 auto; } .sec .dyk-av { width: 150px; height: 150px; } .sec .dyk-text { font-size: 1.3rem; }
 @media (max-width: 640px) { .sec .dyk-av { width: 100px; height: 100px; } .sec .dyk-text { font-size: 1.1rem; } }
+.ad-pic { display: flex; align-items: center; gap: .8rem; padding: .5rem .7rem; border: 1.5px dashed var(--line); border-radius: 14px; flex-basis: 100%; }
+.ad-pic[hidden] { display: none; } .ad-pic-img { width: 120px; height: 72px; object-fit: cover; border-radius: 10px; }
