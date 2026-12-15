@@ -1,5 +1,5 @@
 import { api } from "./api.js";
-import { $, $$, esc, rwf, qty, toast, initTabs, fillSelect, matchClass, countUp, initAccordions, lockScroll, ic, acc, MEAL_ICON, KIND_ICON, focusIcon } from "./ui.js";
+import { $, $$, esc, rwf, qty, toast, initTabs, fillSelect, matchClass, countUp, initAccordions, lockScroll, ic, acc, MEAL_ICON, KIND_ICON, focusIcon, confirmBox } from "./ui.js";
 import { initCarousel } from "./carousel.js";
 import { foodCard, articleCard, foodModalHTML, articleModalHTML, featuredHTML, kindIcon } from "./learn.js";
 import { mountAllRotators, trackCards } from "./adrotator.js";
@@ -579,6 +579,8 @@ function bindEvents() {
     const rm = e.target.closest("[data-remove]");
     if (rm) {
       e.stopPropagation();
+      const name = (rm.getAttribute("aria-label") || "this item").replace(/^Remove /, "");
+      if (!(await confirmBox({ title: "Remove from your pantry?", message: `${name} will be taken off your pantry list. You can add it back any time.`, confirmLabel: "Remove" }))) return;
       await api.del(`/api/pantry/${rm.dataset.remove}/`);
       toast("Removed from pantry");
       loadPantry();

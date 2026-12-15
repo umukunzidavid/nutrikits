@@ -969,3 +969,100 @@ class DidYouKnowTests(TestCase):
         self.assertContains(self.client.get("/"), "data-dyk")
         self.client.login(username="demo", password="demo12345")
         self.assertContains(self.client.get("/app/"), "dyk.js")
+
+
+def _png(name="p.png"):
+    buf = io.BytesIO()
+    Image.new("RGB", (40, 30), (10, 120, 80)).save(buf, "PNG")
+    return SimpleUploadedFile(name, buf.getvalue(), content_type="image/png")
+
+
+def _mp4(name="clip.mp4", size=2000):
+    return SimpleUploadedFile(name, b"\x00\x00\x00\x18ftypmp42" + b"\x00" * size, content_type="video/mp4")
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class VideoAdTests(TestCase):
+    def setUp(self):
+        self.staff = get_user_model().objects.create_user("ed", password="pw12345678", is_staff=True)
+        self.client.force_login(self.staff)
+        self.base = {"sponsor": "S", "headline": "H", "link_url": "https://example.com", "placement": "both", "weight": "10", "is_active": "1"}
+
+    def test_ad_can_have_picture_and_video_and_both_reach_visitors(self):
+        r = self.client.post("/api/admin/ads/", {**self.base, "image": _png(), "video": _mp4()})
+        self.assertEqual(r.status_code, 201)
+        ad = r.json()["ad"]
+        self.assertTrue(ad["image"] and ad["video"].endswith(".mp4"))
+        pub = self.client.get("/api/ads/?placement=portal").json()["ads"][0]
+        self.assertEqual(pub["video"], ad["video"])
+
+    def test_bad_or_huge_video_is_rejected(self):
+        bad = SimpleUploadedFile("x.mp4", b"not a video at all", content_type="video/mp4")
+        self.assertEqual(self.client.post("/api/admin/ads/", {**self.base, "video": bad}).status_code, 400)
+        huge = _mp4(size=16 * 1024 * 1024)
+        r = self.client.post("/api/admin/ads/", {**self.base, "video": huge})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("15 MB", r.json()["error"])
+
+    def test_edit_keeps_media_remove_clears_it_and_delete_cleans_files(self):
+        ad = self.client.post("/api/admin/ads/", {**self.base, "image": _png(), "video": _mp4()}).json()["ad"]
+        kept = self.client.post("/api/admin/ads/", {**self.base, "id": ad["id"], "headline": "H2"}).json()["ad"]
+        self.assertEqual((kept["image"], kept["video"]), (ad["image"], ad["video"]))
+        cleared = self.client.post("/api/admin/ads/", {**self.base, "id": ad["id"], "remove_video": "1"}).json()["ad"]
+        self.assertIsNone(cleared["video"])
+        self.assertTrue(cleared["image"])
+        self.assertEqual(self.client.delete(f"/api/admin/ads/{ad['id']}/").status_code, 200)
+        self.assertFalse(Advertisement.objects.exists())
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class StaffContentTests(TestCase):
+    def setUp(self):
+        self.staff = get_user_model().objects.create_user("ed", password="pw12345678", is_staff=True)
+        self.user = get_user_model().objects.create_user("vi", password="pw12345678")
+        self.client.force_login(self.staff)
+
+    def test_only_staff_can_use_it(self):
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get("/api/admin/content/foods/").status_code, 403)
+        self.assertEqual(self.client.post("/api/admin/content/facts/", {"text": "x", "category": "rwanda"}).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get("/api/admin/content/foods/").status_code, 401)
+
+    def test_unknown_kind(self):
+        self.assertEqual(self.client.get("/api/admin/content/nope/").status_code, 404)
+
+    def test_fact_create_translate_hide_delete(self):
+        r = self.client.post("/api/admin/content/facts/", {"text": "Honey never spoils.", "category": "science", "is_published": "1",
+                                                           "tr__fr__text": "Le miel ne se perd pas.", "tr__rw__text": "Ubuki ntibwangirika."})
+        self.assertEqual(r.status_code, 201)
+        item = r.json()["item"]
+        self.assertEqual(item["translations"]["fr"]["text"], "Le miel ne se perd pas.")
+        public = self.client.get("/api/facts/").json()["facts"]
+        self.assertEqual(len(public), 1)
+        self.client.patch(f"/api/admin/content/facts/{item['id']}/", json.dumps({"is_published": False}), content_type="application/json")
+        self.assertEqual(self.client.get("/api/facts/").json()["facts"], [])
+        self.assertEqual(self.client.delete(f"/api/admin/content/facts/{item['id']}/").status_code, 200)
+        from .models import Fact, Translation
+        self.assertFalse(Fact.objects.exists())
+        self.assertFalse(Translation.objects.exists())
+
+    def test_food_edit_with_photo_and_kinyarwanda_uses_original_columns(self):
+        r = self.client.post("/api/admin/content/foods/", {"name": "Test mango", "kind": "fruit", "summary": "Sweet", "is_published": "1",
+                                                           "photo": _png(), "tr__rw__summary": "Biraryoshye", "tr__fr__summary": "Sucré"})
+        self.assertEqual(r.status_code, 201)
+        food = Food.objects.get(name="Test mango")
+        self.assertEqual(food.summary_rw, "Biraryoshye")
+        self.assertTrue(food.photo)
+        self.assertEqual(r.json()["item"]["translations"]["fr"]["summary"], "Sucré")
+        r = self.client.post("/api/admin/content/foods/", {"id": food.pk, "name": "Test mango", "kind": "fruit", "summary": "Sweet", "is_published": "1", "remove_photo": "1"})
+        self.assertEqual(r.status_code, 201)
+        food.refresh_from_db()
+        self.assertFalse(food.photo)
+
+    def test_validation(self):
+        self.assertEqual(self.client.post("/api/admin/content/guides/", {"title": "", "category": "x", "summary": "s", "body": "b"}).status_code, 400)
+        self.assertEqual(self.client.post("/api/admin/content/facts/", {"text": "x", "category": "bogus"}).status_code, 400)
+        self.assertEqual(self.client.post("/api/admin/content/facts/", {"text": "x" * 500, "category": "rwanda"}).status_code, 400)
+        Food.objects.create(name="Dup", summary="s")
+        self.assertEqual(self.client.post("/api/admin/content/foods/", {"name": "dup", "kind": "fruit", "summary": "s"}).status_code, 400)

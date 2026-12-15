@@ -16,6 +16,7 @@ export function reportSeen(id) {
 
 /** Count list cards (data-ad-id) once when at least half is visible. */
 export function trackCards(root = document) {
+  watchClips(root);
   if (!("IntersectionObserver" in window)) return;
   const io = new IntersectionObserver((entries) => {
     entries.forEach((en) => {
@@ -47,6 +48,28 @@ export function picker(weights) {
   };
 }
 
+/** The picture, or a silent looping clip (with the picture as its poster) when the ad has a video. */
+export function adMedia(ad, cls) {
+  if (ad.video) {
+    return `<video class="${cls} ad-vid" data-ad-vid src="${esc(ad.video)}" ${ad.image ? `poster="${esc(ad.image)}"` : ""} muted loop playsinline preload="metadata" aria-hidden="true"></video>`;
+  }
+  return ad.image
+    ? `<img class="${cls}" data-ad-img src="${esc(ad.image)}" alt="" loading="lazy">`
+    : `<span class="${cls} ad-mark" aria-hidden="true">${ic("megaphone", "art")}</span>`;
+}
+
+/** Play clips only while they are on screen (saves data and battery); never when the visitor prefers reduced motion. */
+export function watchClips(root = document) {
+  if (reduce || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      const v = en.target;
+      if (en.isIntersecting && !v.closest(".adrot-slide:not(.on)")) v.play().catch(() => {}); else v.pause();
+    });
+  }, { threshold: 0.4 });
+  root.querySelectorAll("video[data-ad-vid]:not([data-ad-watched])").forEach((v) => { v.dataset.adWatched = "1"; io.observe(v); });
+}
+
 function contactHTML(c) {
   const out = [];
   if (c.email) out.push(`<a class="contact-btn primary" href="mailto:${esc(c.email)}?subject=Advertising%20on%20NutriKits">${ic("mail")} Email us</a>`);
@@ -56,9 +79,7 @@ function contactHTML(c) {
 }
 
 function slideHTML(ad) {
-  const pic = ad.image
-    ? `<img class="adrot-img" data-ad-img src="${esc(ad.image)}" alt="" loading="lazy">`
-    : `<span class="adrot-img ad-mark" aria-hidden="true">${ic("megaphone", "art")}</span>`;
+  const pic = adMedia(ad, ad.video ? "adrot-img adrot-vid" : "adrot-img");
   return `<a class="adrot-slide" href="${esc(ad.go)}" target="_blank" rel="sponsored noopener" data-i aria-label="Sponsored: ${esc(ad.headline)}">
     ${pic}
     <span class="adrot-copy"><span class="ad-tag">Sponsored · ${esc(ad.sponsor)}</span><b>${esc(ad.headline)}</b>${ad.text ? `<span>${esc(ad.text)}</span>` : ""}</span>
@@ -86,6 +107,7 @@ export async function mountRotator(host) {
       </div>
       <i class="adrot-bar" aria-hidden="true"></i></section>`;
   const root = host.querySelector(".adrot");
+  watchClips(root);
   const slides = [...root.querySelectorAll("[data-i]")];
   const dots = [...root.querySelectorAll("[data-dot]")];
   const bar = root.querySelector(".adrot-bar");
@@ -94,37 +116,50 @@ export async function mountRotator(host) {
 
   const next = picker(ads.map((a) => Math.max(1, a.weight || 1)));
   let cur = -1, timer = null, held = false, userPaused = false, onScreen = false, counted = -1;
+  let remaining = SLIDE_MS, startedAt = 0;   // time left on the current ad, so pausing and resuming carries on instead of restarting
 
   const countIfVisible = () => {
     if (cur >= 0 && onScreen && !document.hidden && counted !== cur + "@" + root.dataset.turn) {
       counted = cur + "@" + root.dataset.turn; reportSeen(ads[cur].id);
     }
   };
+  const playClip = (i) => slides.forEach((s, k) => {
+    const v = s.querySelector("video[data-ad-vid]");
+    if (!v) return;
+    if (k === i && onScreen && !reduce) v.play().catch(() => {}); else v.pause();
+  });
   function show(i) {
-    const same = i === cur;
-    cur = i; root.dataset.turn = String((+root.dataset.turn || 0) + 1);
+    cur = i; remaining = SLIDE_MS; root.dataset.turn = String((+root.dataset.turn || 0) + 1);
     slides.forEach((s, k) => { s.classList.toggle("on", k === i); s.setAttribute("aria-hidden", k === i ? "false" : "true"); s.tabIndex = k === i ? 0 : -1; });
     dots.forEach((d, k) => d.classList.toggle("on", k === i));
-    if (!same || true) { bar.style.animation = "none"; void bar.offsetWidth; if (!reduce && ads.length > 1) bar.style.animation = `adrot-fill ${SLIDE_MS}ms linear forwards`; }
+    bar.style.animation = "none"; void bar.offsetWidth;
+    if (!reduce && ads.length > 1) bar.style.animation = `adrot-fill ${SLIDE_MS}ms linear forwards`;
+    playClip(i);
     countIfVisible();
   }
-  function schedule() {
-    clearTimeout(timer);
-    if (ads.length < 2 || held || userPaused || document.hidden || !onScreen) { bar.style.animationPlayState = "paused"; return; }
-    bar.style.animationPlayState = "running";
-    timer = setTimeout(() => { show(next()); schedule(); }, SLIDE_MS);
+  /** Stop the clock and remember how much of this ad's time is left. */
+  function freeze() {
+    if (timer) { clearTimeout(timer); timer = null; remaining = Math.max(400, remaining - (performance.now() - startedAt)); }
+    bar.style.animationPlayState = "paused";
   }
-  const hold = (v) => { held = v; if (v) { clearTimeout(timer); bar.style.animationPlayState = "paused"; } else { show(cur); schedule(); } };
+  /** Start (or carry on) the clock. Safe to call again while it is already running. */
+  function schedule() {
+    if (ads.length < 2 || held || userPaused || document.hidden || !onScreen) { freeze(); return; }
+    if (timer) return;
+    bar.style.animationPlayState = "running";
+    startedAt = performance.now();
+    timer = setTimeout(() => { timer = null; show(next()); schedule(); }, remaining);
+  }
+  const hold = (v) => { held = v; if (v) freeze(); else schedule(); };
   root.addEventListener("mouseenter", () => hold(true)); root.addEventListener("mouseleave", () => hold(false));
   root.addEventListener("focusin", () => hold(true)); root.addEventListener("focusout", () => hold(false));
-  dots.forEach((d) => d.addEventListener("click", () => { show(+d.dataset.dot); held = true; clearTimeout(timer); setTimeout(() => { held = false; schedule(); }, SLIDE_MS); }));
+  dots.forEach((d) => d.addEventListener("click", () => { freeze(); show(+d.dataset.dot); freeze(); schedule(); }));
   pause?.addEventListener("click", () => {
     userPaused = !userPaused; pause.classList.toggle("paused", userPaused); pause.setAttribute("aria-label", userPaused ? "Resume rotation" : "Pause rotation");
-    pause.setAttribute("aria-label", userPaused ? "Resume rotation" : "Pause rotation");
-    if (userPaused) { clearTimeout(timer); bar.style.animationPlayState = "paused"; } else { show(cur); schedule(); }
+    if (userPaused) freeze(); else schedule();
   });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(timer); else { countIfVisible(); schedule(); } });
-  new IntersectionObserver((en) => { onScreen = en[0].isIntersecting; if (onScreen) { countIfVisible(); schedule(); } else clearTimeout(timer); }, { threshold: 0.4 }).observe(root);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { freeze(); playClip(-1); } else { countIfVisible(); playClip(cur); schedule(); } });
+  new IntersectionObserver((en) => { onScreen = en[0].isIntersecting; if (onScreen) { countIfVisible(); playClip(cur); schedule(); } else { freeze(); playClip(-1); } }, { threshold: 0.4 }).observe(root);
 
   show(next());
 }

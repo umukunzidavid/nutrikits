@@ -88,3 +88,44 @@ export const acc = (key, icon, title, sub, inner, open = false) => `
     <button class="acc-q" aria-expanded="${open}"><span>${icon ? ic(icon) : ""}${esc(title)}${sub ? ` <span class="muted tiny">· ${esc(sub)}</span>` : ""}</span><i class="plus" aria-hidden="true">+</i></button>
     <div class="acc-a"><div class="acc-in">${inner}</div></div>
   </div>`;
+
+/** A calm "are you sure?" box for anything that deletes or cannot be undone. Resolves true only on an explicit confirm.
+ *  Cancel is focused first, so pressing Enter by accident never deletes. Esc, the backdrop and Cancel all say no. */
+export function confirmBox({ title = "Are you sure?", message = "", confirmLabel = "Delete", cancelLabel = "Keep it", danger = true } = {}) {
+  return new Promise((resolve) => {
+    const prev = document.activeElement;
+    const wrap = document.createElement("div");
+    wrap.className = "modal confirm-modal";
+    wrap.innerHTML = `<div class="modal-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-m">
+      <span class="cf-ico ${danger ? "danger" : ""}">${ic(danger ? "warn" : "shield")}</span>
+      <h3 id="cf-t">${esc(title)}</h3>
+      <p id="cf-m">${esc(message)}</p>
+      <div class="cf-actions">
+        <button type="button" class="btn" data-cf="no">${esc(cancelLabel)}</button>
+        <button type="button" class="btn ${danger ? "danger" : "primary"}" data-cf="yes">${esc(confirmLabel)}</button>
+      </div></div>`;
+    document.body.appendChild(wrap);
+    lockScroll(true);
+    const done = (v) => {
+      document.removeEventListener("keydown", onKey, true);
+      wrap.remove(); lockScroll(false);
+      prev && prev.focus && prev.focus();
+      resolve(v);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); }
+      if (e.key === "Tab") {   // keep focus inside the box
+        const b = [...wrap.querySelectorAll("button")];
+        const i = b.indexOf(document.activeElement);
+        e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    wrap.addEventListener("click", (e) => {
+      if (e.target === wrap) return done(false);
+      const b = e.target.closest("[data-cf]");
+      if (b) done(b.dataset.cf === "yes");
+    });
+    wrap.querySelector('[data-cf="no"]').focus();
+  });
+}

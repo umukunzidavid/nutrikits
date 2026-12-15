@@ -9,12 +9,13 @@
     <button data-tab="publish" class="active"><span class="ti"><svg class="ic " aria-hidden="true"><use href="#i-pencil"/></svg></span><span class="tl">Publish</span></button>
     <button data-tab="recipes"><span class="ti"><svg class="ic " aria-hidden="true"><use href="#i-book"/></svg></span><span class="tl">Recipes</span></button>
     <button data-tab="ingredients"><span class="ti"><svg class="ic " aria-hidden="true"><use href="#i-carrot"/></svg></span><span class="tl">Ingredients</span></button>
+    <button data-tab="learn"><span class="ti"><svg class="ic " aria-hidden="true"><use href="#i-bulb"/></svg></span><span class="tl">Learn</span></button>
     <button data-tab="ads"><span class="ti"><svg class="ic " aria-hidden="true"><use href="#i-megaphone"/></svg></span><span class="tl">Ads</span></button>
   </nav>
   <div class="user">
     {% include "kits/_prefs.html" %}
     <a class="btn small" href="{% url 'portal' %}">User portal</a>
-    <a class="btn small ghost hide-m" href="/admin/kits/food/">Foods &amp; guides</a>
+    <a class="btn small ghost hide-m" href="/admin/">Django admin</a>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn small ghost">Sign out</button></form>
   </div>
 </header>
@@ -24,7 +25,7 @@
         <div class="phero-text">
       <p class="eyebrow-l">Admin dashboard</p>
       <h1>Publish meals, <span class="hl">keep it fresh</span></h1>
-      <p>Changes go live for users within seconds. Add photos, a demo video and health tags to every meal. Foods and guides are edited in the Django admin.</p>
+      <p>Changes go live for users within seconds. Add photos, a demo video and health tags to every meal. Foods, guides and "Did you know?" facts have their own Learn tab. The Django admin is only for accounts and advanced settings.</p>
     </div>
   </div>
   <div id="stats" class="stats" aria-label="Summary"></div>
@@ -103,6 +104,11 @@
     <div id="ing-table" class="list" style="margin-top:1rem"></div>
   </section>
 
+  <section id="tab-learn" class="tab" hidden>
+    <div class="page-head"><span class="ico t-mint"><svg class="ic lg" aria-hidden="true"><use href="#i-bulb"/></svg></span><div><h2>Learn content</h2><p>Edit the foods, guides and "Did you know?" facts that visitors read. Changes show up straight away. Content marked <b>Draft</b> has not been checked by a nutrition professional: fill in <b>Checked by</b> once someone has verified it.</p></div></div>
+    <div id="content-root"></div>
+  </section>
+
   <section id="tab-ads" class="tab" hidden>
     <div class="page-head"><span class="ico t-peach"><svg class="ic lg" aria-hidden="true"><use href="#i-megaphone"/></svg></span><div><h2>Sponsors &amp; ads</h2><p>Ads appear as labelled cards inside the meal list, the Learn pages and once on the landing page. No popups. Businesses can read the rules at <a href="{% url 'advertise' %}" target="_blank">/advertise/</a>. With no live ad, visitors see "Advertise here" with your contact: <b id="ad-contact"></b>.</p></div></div>
     <form id="ad-form" class="card stack">
@@ -123,12 +129,18 @@
         <label>Starts <span class="tiny muted">(optional)</span><input id="a-start" name="starts_on" type="date"></label>
         <label>Ends <span class="tiny muted">(optional)</span><input id="a-end" name="ends_on" type="date"></label>
         <label class="grow">Picture <span class="tiny muted">(JPG, PNG or WebP, max 5 MB)</span><input id="a-image" name="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
-        <div class="ad-pic grow" id="ad-pic" hidden>
+        <label class="grow">Video clip <span class="tiny muted">(optional, MP4 or WebM, max 15 MB, 10 to 20 seconds is plenty)</span><input id="a-video" name="video" type="file" accept="video/mp4,video/webm"></label>
+      </div>
+      <div class="ad-media" id="ad-media" hidden>
+        <div class="ad-pic" id="ad-pic" hidden>
           <img id="ad-pic-img" alt="" class="ad-pic-img">
-          <div class="stack" style="gap:.3rem">
-            <b id="ad-pic-label" class="tiny"></b>
-            <label class="check tiny" id="ad-pic-rm-wrap" hidden><input type="checkbox" name="remove_image" value="1" id="a-remove"> Remove this picture</label>
-          </div>
+          <div class="stack" style="gap:.3rem"><b id="ad-pic-label" class="tiny"></b>
+            <label class="check tiny" id="ad-pic-rm-wrap" hidden><input type="checkbox" name="remove_image" value="1" id="a-remove"> Remove this picture</label></div>
+        </div>
+        <div class="ad-pic" id="ad-vid" hidden>
+          <video id="ad-vid-el" class="ad-pic-img" muted loop playsinline controls preload="metadata"></video>
+          <div class="stack" style="gap:.3rem"><b id="ad-vid-label" class="tiny"></b>
+            <label class="check tiny" id="ad-vid-rm-wrap" hidden><input type="checkbox" name="remove_video" value="1" id="a-remove-video"> Remove this video</label></div>
         </div>
       </div>
       <label class="check"><input type="checkbox" id="a-active" checked> Active</label>

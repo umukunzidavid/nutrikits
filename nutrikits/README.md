@@ -159,3 +159,12 @@ A talking mascot, **Avoka**, tells short, surprising food facts (origins, scienc
 - **The facts and their translations are AI-written drafts. Have them checked before launch.**
 
 After updating, run `python manage.py migrate` then `python manage.py seed`.
+
+## Staff pages, video ads and safety prompts
+
+- **Dashboard > Learn tab:** add, edit, hide or delete **Foods**, **Guides** and **Did you know?** facts, including photos, a "Checked by" name and French / Kinyarwanda text. The Django admin is no longer needed for this.
+- **Ads can have a video clip** (MP4 or WebM, up to 15 MB) as well as a picture. It plays silently on a loop, only while visible, and never when a visitor prefers reduced motion. The picture is shown while it loads.
+- **Editing an ad** shows its current picture and video (a browser cannot pre-fill a file box), with "Remove" checkboxes.
+- **"Are you sure?" boxes** appear before anything is deleted or removed (recipes, photos, ads, content, pantry items). The safe button is focused first, so Enter never deletes by accident.
+- The rotating ad banner now **carries on where it left off** after you move the mouse away, instead of restarting.
+- Run `python manage.py migrate` after updating (adds the ad video field).

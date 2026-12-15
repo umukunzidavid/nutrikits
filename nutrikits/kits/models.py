@@ -18,6 +18,10 @@ def ad_image_path(instance, filename):
     return f"ad_images/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()}"
 
 
+def ad_video_path(instance, filename):
+    return f"ad_videos/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()}"
+
+
 def food_image_path(instance, filename):
     return f"food_images/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()}"
 
@@ -262,6 +266,8 @@ class Advertisement(models.Model):
     headline = models.CharField(max_length=80)
     text = models.CharField(max_length=160, blank=True)
     image = models.ImageField(upload_to=ad_image_path, blank=True, null=True)
+    video = models.FileField(upload_to=ad_video_path, blank=True, null=True,
+                             help_text="Optional short MP4/WebM clip (up to 15 MB). It plays silently on a loop; the picture is shown while it loads.")
     link_url = models.URLField(help_text="Where the ad leads (http or https)")
     cta_label = models.CharField(max_length=24, default="Learn more")
     placement = models.CharField(max_length=10, choices=PLACEMENTS, default="both")

@@ -1,5 +1,6 @@
 // Recipe media: stacked photo slider, hover-to-play video previews, sponsored cards.
 import { $, $$, esc, reduceMotion, ic, MEAL_ICON } from "./ui.js";
+import { adMedia } from "./adrotator.js";
 const mealArt = (r) => ic(MEAL_ICON[r.meal_type] ?? "bowl", "art");
 
 const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -181,7 +182,7 @@ const trackClick = 'target="_blank" rel="sponsored noopener"';
 
 export function adCard(ad) {
   return `<a class="rcard adcard pop" data-ad-id="${ad.id}" href="${esc(ad.go)}" ${trackClick} aria-label="Sponsored: ${esc(ad.headline)}">
-    <div class="rmedia">${ad.image ? `<img data-ad-img src="${esc(ad.image)}" alt="" loading="lazy">` : `<span class="remoji ad-mark-big" aria-hidden="true">${ic("megaphone", "art")}</span>`}</div>
+    <div class="rmedia">${ad.video ? adMedia(ad, "ad-vid-fill") : ad.image ? `<img data-ad-img src="${esc(ad.image)}" alt="" loading="lazy">` : `<span class="remoji ad-mark-big" aria-hidden="true">${ic("megaphone", "art")}</span>`}</div>
     <div class="rbody">
       <span class="ad-tag">Sponsored · ${esc(ad.sponsor)}</span>
       <h3>${esc(ad.headline)}</h3>

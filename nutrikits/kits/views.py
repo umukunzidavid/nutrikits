@@ -36,6 +36,7 @@ from .services import tr, tr_has, display_names, build_gap, media_info, pantry_m
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_VIDEO_BYTES = 50 * 1024 * 1024
+MAX_AD_VIDEO_BYTES = 15 * 1024 * 1024
 MAX_IMAGES_PER_RECIPE = 8
 
 
@@ -225,6 +226,7 @@ def ad_to_dict(a):
         "headline": a.headline,
         "text": a.text,
         "image": a.image.url if a.image else None,
+        "video": a.video.url if a.video else None,
         "weight": a.weight,
         "cta_label": a.cta_label,
         "go": reverse("ad_go", args=[a.id]),
@@ -264,7 +266,7 @@ def ad_admin_dict(a):
 @api_staff_required
 @require_http_methods(["GET", "POST"])
 def api_admin_ads(request):
-    """GET: list. POST (multipart): create, or update when `id` is sent. `remove_image=1` clears the picture."""
+    """GET: list. POST (multipart): create, or update when `id` is sent. `remove_image=1` / `remove_video=1` clear the picture / clip."""
     if request.method == "POST":
         f = request.POST
         ad = Advertisement.objects.filter(pk=f.get("id")).first() if f.get("id") else Advertisement()
@@ -279,6 +281,11 @@ def api_admin_ads(request):
         upload = request.FILES.get("image")
         if upload:
             error = check_image(upload)
+            if error:
+                return JsonResponse({"error": error}, status=400)
+        vupload = request.FILES.get("video")
+        if vupload:
+            error = check_video(vupload, MAX_AD_VIDEO_BYTES)
             if error:
                 return JsonResponse({"error": error}, status=400)
         dates = {}
@@ -307,6 +314,13 @@ def api_admin_ads(request):
         elif f.get("remove_image") and ad.image:
             ad.image.delete(save=False)
             ad.image = None
+        if vupload:
+            if ad.video:
+                ad.video.delete(save=False)
+            ad.video = vupload
+        elif f.get("remove_video") and ad.video:
+            ad.video.delete(save=False)
+            ad.video = None
         ad.save()
         return JsonResponse({"ad": ad_admin_dict(ad)}, status=201)
     return JsonResponse({"ads": [ad_admin_dict(a) for a in Advertisement.objects.all()], "contact": ads_contact()})
@@ -318,6 +332,9 @@ def api_admin_ad_detail(request, pk):
     ad = Advertisement.objects.filter(pk=pk).first()
     if not ad:
         return JsonResponse({"error": "Not found"}, status=404)
+    for field in (ad.image, ad.video):
+        if field:
+            field.delete(save=False)
     ad.delete()
     return JsonResponse({"ok": True})
 
@@ -781,10 +798,11 @@ def tidy_ad_image(upload):
     return ContentFile(buf.getvalue(), name="ad" + ext)
 
 
-def check_video(f):
+def check_video(f, limit=MAX_VIDEO_BYTES):
     """Return an error message, or None if the upload looks like a real MP4/WebM under the size limit."""
-    if f.size > MAX_VIDEO_BYTES:
-        return "Video must be 50 MB or smaller. For longer videos, paste a YouTube or Vimeo link instead"
+    if f.size > limit:
+        mb = limit // (1024 * 1024)
+        return f"Video must be {mb} MB or smaller" + (". For longer videos, paste a YouTube or Vimeo link instead" if limit == MAX_VIDEO_BYTES else ". Keep ad clips short (10 to 20 seconds)")
     name = f.name.lower()
     head = f.read(12)
     f.seek(0)

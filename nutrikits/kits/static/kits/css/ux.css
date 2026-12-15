@@ -199,3 +199,25 @@ html[data-theme="dark"] .dyk-cat { color: #f3e6b5; }
 @media (max-width: 640px) { .sec .dyk-av { width: 100px; height: 100px; } .sec .dyk-text { font-size: 1.1rem; } }
 .ad-pic { display: flex; align-items: center; gap: .8rem; padding: .5rem .7rem; border: 1.5px dashed var(--line); border-radius: 14px; flex-basis: 100%; }
 .ad-pic[hidden] { display: none; } .ad-pic-img { width: 120px; height: 72px; object-fit: cover; border-radius: 10px; }
+
+/* video ads: a silent looping clip, same footprint as a picture */
+.ad-vid { object-fit: cover; background: var(--yellow); display: block; }
+.adrot-vid { width: 164px; }
+.ad-vid-fill { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 640px) { .adrot-vid { width: 120px; } }
+.ad-pic-img { background: var(--sand, #eee); }
+.ad-pic video.ad-pic-img { width: 150px; height: 84px; }
+
+/* confirm box */
+.confirm-modal { z-index: 90; }
+.confirm-card { max-width: 420px; padding: 1.6rem 1.5rem 1.3rem; text-align: center; display: grid; gap: .5rem; justify-items: center; }
+.confirm-card h3 { margin: .2rem 0 0; font-size: 1.3rem; } .confirm-card p { margin: 0; color: var(--muted); max-width: 34ch; }
+.cf-ico { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--green-soft); } .cf-ico .ic { width: 1.7rem; height: 1.7rem; }
+.cf-ico.danger { background: #fde4e0; } html[data-theme="dark"] .cf-ico.danger { background: #3a2230; }
+.cf-actions { display: flex; gap: .6rem; margin-top: .9rem; width: 100%; } .cf-actions .btn { flex: 1; justify-content: center; }
+.btn.danger { background: #c0392b; border-color: #c0392b; color: #fff; } .btn.danger:hover { background: #a93226; }
+@media (max-width: 560px) { .confirm-modal { align-items: center; padding: 1rem; } .confirm-card { border-radius: 26px; } }
+.ad-media { display: flex; gap: .8rem; flex-wrap: wrap; } .ad-media[hidden] { display: none; } .ad-media .ad-pic { flex: 1 1 280px; }
+#content-form { margin-bottom: 1rem; } #content-form textarea, #content-form input:not([type=checkbox]):not([type=file]), #content-form select { width: 100%; }
+@media (min-width: 761px) { .tabs button { padding: .5rem .7rem; } .topbar .hide-m { display: none; } }
+@media (min-width: 1500px) { .topbar .hide-m { display: inline-flex; } .tabs button { padding: .5rem .9rem; } }

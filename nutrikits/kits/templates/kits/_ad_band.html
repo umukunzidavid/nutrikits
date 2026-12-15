@@ -2,7 +2,7 @@
 {% if ad %}
   <aside class="ad-band reveal" aria-label="Sponsored">
     <a class="ad-link" href="{% url 'ad_go' ad.id %}" target="_blank" rel="sponsored noopener">
-      {% if ad.image %}<img class="ad-img" data-ad-img src="{{ ad.image.url }}" alt="" loading="lazy">{% else %}<span class="ad-img ad-mark" aria-hidden="true"><svg class="ic art" aria-hidden="true"><use href="#i-megaphone"/></svg></span>{% endif %}
+      {% if ad.video %}<video class="ad-img ad-vid" src="{{ ad.video.url }}"{% if ad.image %} poster="{{ ad.image.url }}"{% endif %} muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>{% elif ad.image %}<img class="ad-img" data-ad-img src="{{ ad.image.url }}" alt="" loading="lazy">{% else %}<span class="ad-img ad-mark" aria-hidden="true"><svg class="ic art" aria-hidden="true"><use href="#i-megaphone"/></svg></span>{% endif %}
       <span class="ad-copy"><span class="ad-tag">Sponsored · {{ ad.sponsor }}</span><b>{{ ad.headline }}</b>{% if ad.text %}<span>{{ ad.text }}</span>{% endif %}</span>
       <span class="ad-cta">{{ ad.cta_label }} <svg class="ic sm" aria-hidden="true"><use href="#i-arrow"/></svg></span>
     </a>

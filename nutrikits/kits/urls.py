@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import views
+from . import staff_content, views
 
 urlpatterns = [
     # pages
@@ -36,6 +36,8 @@ urlpatterns = [
     path("api/admin/recipes/<int:pk>/images/<int:image_id>/", views.api_admin_recipe_image_detail),
     path("api/admin/recipes/<int:pk>/video/", views.api_admin_recipe_video),
     path("api/admin/ingredients/", views.api_admin_ingredients),
+    path("api/admin/content/<str:kind>/", staff_content.api_content),
+    path("api/admin/content/<str:kind>/<int:pk>/", staff_content.api_content_detail),
     path("api/admin/ads/", views.api_admin_ads),
     path("api/admin/ads/<int:pk>/", views.api_admin_ad_detail),
     path("api/admin/stats/", views.api_admin_stats),

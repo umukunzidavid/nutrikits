@@ -1,6 +1,8 @@
 import { api } from "./api.js";
-import { $, $$, esc, rwf, toast, initTabs, fillSelect, countUp } from "./ui.js";
+import { mountContent } from "./content.js";
+import { $, $$, esc, rwf, toast, initTabs, fillSelect, countUp, confirmBox } from "./ui.js";
 
+let contentLoad = null;
 const state = { meta: null, ingredients: [], current: null };
 const MAX_IMAGE_MB = 5;
 const MAX_VIDEO_MB = 50;
@@ -20,6 +22,7 @@ async function boot() {
     if (tab === "recipes") loadRecipes();
     if (tab === "ingredients") renderIngredients();
     if (tab === "ads") loadAds();
+    if (tab === "learn") { contentLoad ??= mountContent(); contentLoad(); }
     loadStats();
   });
   show("publish");
@@ -225,7 +228,7 @@ async function loadRecipes() {
       if (btn.dataset.act === "edit") return editRecipe(r);
       if (btn.dataset.act === "toggle") await api.patch(`/api/admin/recipes/${r.id}/`, { is_published: !r.is_published });
       if (btn.dataset.act === "delete") {
-        if (!confirm(`Delete "${r.title}"? This cannot be undone.`)) return;
+        if (!(await confirmBox({ title: "Delete this recipe?", message: `"${r.title}" and its photos and video will be removed for everyone. This cannot be undone.`, confirmLabel: "Yes, delete it" }))) return;
         await api.del(`/api/admin/recipes/${r.id}/`);
       }
       loadRecipes(); loadStats();
@@ -268,7 +271,7 @@ async function loadAds() {
   $("#ad-list").innerHTML = ads.map((a) => `
     <div class="card item-ad">
       <div class="item" style="border:0;padding:0">
-        ${a.image ? `<img class="ad-thumb" src="${esc(a.image)}" alt="">` : `<span class="ad-thumb ad-mark"><svg class="ic" aria-hidden="true"><use href="#i-megaphone"/></svg></span>`}
+        ${a.video ? `<video class="ad-thumb" src="${esc(a.video)}" ${a.image ? `poster="${esc(a.image)}"` : ""} muted playsinline preload="metadata"></video>` : a.image ? `<img class="ad-thumb" src="${esc(a.image)}" alt="">` : `<span class="ad-thumb ad-mark"><svg class="ic" aria-hidden="true"><use href="#i-megaphone"/></svg></span>`}
         <div class="grow-1"><strong>${esc(a.sponsor)}: ${esc(a.headline)}</strong>
           <span class="muted tiny">${esc(PLACE[a.placement])} · ${a.starts_on || "now"} → ${a.ends_on || "no end"} · ${shareText(a)} · ${a.impressions} views · ${a.clicks} click${a.clicks === 1 ? "" : "s"} · ${a.ctr}% click rate</span></div>
         <span class="pill ${a.live ? "" : "warn"}">${a.live ? "Live" : a.is_active ? "Scheduled / ended" : "Paused"}</span>
@@ -285,18 +288,36 @@ function shareText(a) {
   return a.live && parts.length ? `weight ${a.weight} = ${parts.join(", ")} of the rotation` : `weight ${a.weight}`;
 }
 
-function showAdPic(url, label, canRemove) {
-  const box = $("#ad-pic");
-  box.hidden = !url;
-  if (!url) return;
-  $("#ad-pic-img").src = url;
-  $("#ad-pic-label").textContent = label;
-  $("#ad-pic-rm-wrap").hidden = !canRemove;
+/** Show what the ad has now (or what was just chosen) so the form never looks empty by mistake.
+ *  A browser cannot pre-fill a file box, so the current picture and clip are shown here instead. */
+let pickedUrls = [];
+function showAdMedia({ image = "", video = "", newImage = "", newVideo = "" } = {}) {
+  pickedUrls.forEach((u) => URL.revokeObjectURL(u)); pickedUrls = [];
+  const one = (box, el, label, rm, url, text, canRemove) => {
+    $(box).hidden = !url;
+    if (!url) return;
+    if (el.src !== url) el.src = url;
+    $(label).textContent = text;
+    $(rm).hidden = !canRemove;
+  };
+  one("#ad-pic", $("#ad-pic-img"), "#ad-pic-label", "#ad-pic-rm-wrap", newImage || image,
+    newImage ? "New picture (not saved yet). Press Save ad." : "Current picture. Choose a file above to replace it.", !newImage && !!image);
+  one("#ad-vid", $("#ad-vid-el"), "#ad-vid-label", "#ad-vid-rm-wrap", newVideo || video,
+    newVideo ? "New video (not saved yet). Press Save ad." : "Current video. Choose a file above to replace it.", !newVideo && !!video);
+  $("#ad-media").hidden = $("#ad-pic").hidden && $("#ad-vid").hidden;
+}
+let adCurrent = { image: "", video: "" };
+function refreshAdMedia() {
+  const fi = $("#a-image").files[0], fv = $("#a-video").files[0];
+  const newImage = fi ? URL.createObjectURL(fi) : "", newVideo = fv ? URL.createObjectURL(fv) : "";
+  showAdMedia({ ...adCurrent, newImage, newVideo });
+  pickedUrls = [newImage, newVideo].filter(Boolean);
 }
 
 function resetAdForm() {
   $("#ad-form").reset();
-  showAdPic("");
+  adCurrent = { image: "", video: "" };
+  showAdMedia();
   $("#a-id").value = "";
   $("#ad-title").textContent = "Add a sponsor";
 }
@@ -311,9 +332,13 @@ function adFormData(extra = {}) {
 async function saveAd(e) {
   e.preventDefault();
   try {
-    const hadFile = !!$("#a-image").files.length;
+    const removing = [$("#a-remove")?.checked && "picture", $("#a-remove-video")?.checked && "video"].filter(Boolean);
+    if (removing.length && !(await confirmBox({ title: `Remove the ${removing.join(" and ")}?`, message: "The ad will be saved without it. You can add a new one later.", confirmLabel: "Yes, remove" }))) return;
+    const sentImage = !!$("#a-image").files.length, sentVideo = !!$("#a-video").files.length;
     const { ad } = await api.post("/api/admin/ads/", adFormData());
-    toast(hadFile && ad.image ? "Ad saved with its new picture" : hadFile ? "Ad saved, but the picture did not attach" : "Ad saved", hadFile && !ad.image ? "err" : "ok");
+    const missed = (sentImage && !ad.image) || (sentVideo && !ad.video);
+    const what = [sentImage && "picture", sentVideo && "video"].filter(Boolean).join(" and ");
+    toast(missed ? `Ad saved, but the ${what} did not attach` : what ? `Ad saved with its new ${what}` : "Ad saved", missed ? "err" : "ok");
     resetAdForm();
     loadAds();
   } catch (err) { toast(err.message, "err"); }
@@ -330,7 +355,9 @@ async function onAdAction(e) {
       $("#a-link").value = a.link_url; $("#a-cta").value = a.cta_label; $("#a-place").value = a.placement;
       $("#a-start").value = a.starts_on; $("#a-end").value = a.ends_on; $("#a-active").checked = a.is_active; $("#a-weight").value = a.weight;
       $("#ad-title").textContent = `Editing: ${a.sponsor}`;
-      showAdPic(a.image, a.image ? "Current picture. Choose a file below to replace it." : "", !!a.image);
+      adCurrent = { image: a.image || "", video: a.video || "" };
+      $("#a-image").value = ""; $("#a-video").value = "";
+      refreshAdMedia();
       $("#ad-form").scrollIntoView({ behavior: "smooth", block: "center" });
     } else if (b.dataset.adToggle) {
       const a = find(b.dataset.adToggle);
@@ -340,7 +367,8 @@ async function onAdAction(e) {
       await api.post("/api/admin/ads/", fd);
       loadAds();
     } else if (b.dataset.adDel) {
-      if (!confirm("Delete this ad?")) return;
+      const ad = find(b.dataset.adDel);
+      if (!(await confirmBox({ title: "Delete this ad?", message: `"${ad ? ad.sponsor + ": " + ad.headline : "This ad"}" and its picture or video will be removed for good. To hide it for now, use Pause instead.`, confirmLabel: "Yes, delete the ad" }))) return;
       await api.del(`/api/admin/ads/${b.dataset.adDel}/`);
       toast("Ad deleted");
       loadAds();
@@ -365,7 +393,7 @@ function bind() {
     const btn = e.target.closest(".x");
     if (!btn || !state.current) return;
     const fig = btn.closest("[data-img]");
-    if (!confirm("Remove this photo?")) return;
+    if (!(await confirmBox({ title: "Remove this photo?", message: "It will disappear from the recipe straight away.", confirmLabel: "Yes, remove it" }))) return;
     try {
       await api.del(`/api/admin/recipes/${state.current.id}/images/${fig.dataset.img}/`);
       state.current.images = state.current.images.filter((i) => String(i.id) !== fig.dataset.img);
@@ -385,11 +413,8 @@ function bind() {
   });
   $("#ing-form").addEventListener("submit", saveIngredient);
   $("#ad-form").addEventListener("submit", saveAd);
-  $("#a-image").addEventListener("change", (e) => {
-    const f = e.target.files[0];
-    if (f) showAdPic(URL.createObjectURL(f), "New picture (not saved yet). Press Save ad.", false);
-    else showAdPic("");
-  });
+  $("#a-image").addEventListener("change", refreshAdMedia);
+  $("#a-video").addEventListener("change", refreshAdMedia);
   $("#ad-reset").addEventListener("click", resetAdForm);
   $("#ad-list").addEventListener("click", onAdAction);
 }
